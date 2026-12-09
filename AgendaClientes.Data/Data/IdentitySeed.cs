@@ -22,7 +22,7 @@ public static class IdentitySeed
             }
         }
 
-        const string adminEmail = "admin@agendaclientes.local";
+        const string adminEmail = "admin@gmail.com";
         var adminUser = await userManager.FindByEmailAsync(adminEmail);
 
         if (adminUser == null)

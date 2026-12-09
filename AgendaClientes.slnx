@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/APi/">
+    <Project Path="AgendaClientes/AgendaClientes.csproj" />
+  </Folder>
+  <Folder Name="/Data/">
+    <Project Path="AgendaClientes.Data/AgendaClientes.Data.csproj" />
+  </Folder>
+  <Folder Name="/Domain/">
+    <Project Path="AgendaClientes.Domain/AgendaClientes.Domain.csproj" />
+  </Folder>
+  <Folder Name="/Repository/">
+    <Project Path="AgendaClientes.Repository/AgendaClientes.Repository.csproj" />
+  </Folder>
+  <Folder Name="/Service/">
+    <Project Path="AgendaClientes.Services/AgendaClientes.Services.csproj" />
+  </Folder>
+</Solution>

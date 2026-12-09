@@ -1,5 +1,11 @@
-using AgendaClientes.Infrastructure.Data;
+using AgendaClientes.API.Data;
 using AgendaClientes.Domain.Entidades;
+using AgendaClientes.Domain.Repositories.Interface;
+using AgendaClientes.Domain.Services.Interfaces;
+using AgendaClientes.Infrastructure.Data;
+using AgendaClientes.Repository;
+using AgendaClientes.Repository.Repositories;
+using AgendaClientes.Service;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +21,16 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<AgendaClientesDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+//repository
+builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
+builder.Services.AddScoped<IEnderecoRepository, EnderecoRepository>();
+builder.Services.AddScoped<ITelefoneRepository, TelefoneRepository>();
+//Service 
+builder.Services.AddScoped<IClienteService, ClienteService>();
+builder.Services.AddScoped<IEnderecoService, EnderecoService>();
+builder.Services.AddScoped<ITelefoneService, TelefoneService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
     options.Password.RequireDigit = true;
@@ -25,7 +41,32 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddEntityFrameworkStores<AgendaClientesDbContext>()
 .AddDefaultTokenProviders();
 
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Events.OnRedirectToLogin = async context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        context.Response.ContentType = "application/json; charset=utf-8";
+        await context.Response.WriteAsJsonAsync(new
+        {
+            mensagem = "Não autorizo usar o CRUD quando não está autenticado no endpoint."
+        });
+    };
+
+    options.Events.OnRedirectToAccessDenied = async context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        context.Response.ContentType = "application/json; charset=utf-8";
+        await context.Response.WriteAsJsonAsync(new
+        {
+            mensagem = "Não autorizo usar o CRUD sem permissão neste endpoint."
+        });
+    };
+});
+
 var app = builder.Build();
+
+await IdentitySeed.SeedRolesAndAdminAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -36,7 +77,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
+
 
 app.MapControllers();
 

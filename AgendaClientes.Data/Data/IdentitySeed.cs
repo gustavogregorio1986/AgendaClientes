@@ -32,13 +32,15 @@ public static class IdentitySeed
                 UserName = adminEmail,
                 Email = adminEmail,
                 EmailConfirmed = true,
+                Ativo = true,
                 NomeCompleto = "Administrador"
             };
 
             var createResult = await userManager.CreateAsync(adminUser, "Admin@123");
-            if (createResult.Succeeded)
+            if (!createResult.Succeeded)
             {
-                await userManager.AddToRoleAsync(adminUser, "Admin");
+                var errosUser = string.Join("; ", createResult.Errors.Select(e => e.Description));
+                throw new InvalidOperationException($"Falha ao criar o usuário admin: {errosUser}");
             }
         }
     }

@@ -1,10 +1,12 @@
 ﻿using AgendaClientes.Domain.Entidades;
 using AgendaClientes.Domain.Services.Interfaces;
 using AgendaClientes.Services.Dtos;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace AgendaClientes.Api.Controllers;
 
@@ -47,9 +49,55 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
-        var autenticado = await _authService.LoginAsync(dto.Email, dto.Senha);
-        if (!autenticado)
+        if (string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Senha))
+            return BadRequest(new { mensagem = "E-mail e senha são obrigatórios." });
+
+        var emailNormalizado = dto.Email.Trim();
+        var usuario = await _userManager.FindByEmailAsync(emailNormalizado);
+        if (usuario == null)
             return Unauthorized(new { mensagem = "E-mail ou senha inválidos." });
+
+        // 1. Verifica bloqueio da conta (se lockout estiver ativo no Identity) e a senha
+        if (await _userManager.IsLockedOutAsync(usuario))
+            return Unauthorized(new { mensagem = "Conta temporariamente bloqueada por excesso de tentativas." });
+
+        var senhaValida = await _userManager.CheckPasswordAsync(usuario, dto.Senha);
+        if (!senhaValida)
+        {
+            await _userManager.AccessFailedAsync(usuario);
+            return Unauthorized(new { mensagem = "E-mail ou senha inválidos." });
+        }
+
+        await _userManager.ResetAccessFailedCountAsync(usuario);
+
+        // 2. Só permite o login se o usuário estiver ATIVO
+        if (!usuario.Ativo)
+            return Unauthorized(new { mensagem = "Usuário inativo. Procure o administrador para ativar sua conta." });
+
+        // 3. Monta as claims (incluindo roles) e emite o cookie de autenticação do Identity
+        var claims = new List<Claim>
+    {
+        new Claim(ClaimTypes.NameIdentifier, usuario.Id),
+        new Claim(ClaimTypes.Name, usuario.UserName ?? usuario.Email ?? string.Empty),
+        new Claim(ClaimTypes.Email, usuario.Email ?? string.Empty)
+    };
+
+        var roles = await _userManager.GetRolesAsync(usuario);
+        foreach (var role in roles)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, role));
+        }
+
+        var claimsExtras = await _userManager.GetClaimsAsync(usuario);
+        claims.AddRange(claimsExtras);
+
+        var identity = new ClaimsIdentity(claims, IdentityConstants.ApplicationScheme);
+        var principal = new ClaimsPrincipal(identity);
+
+        await HttpContext.SignInAsync(
+            IdentityConstants.ApplicationScheme,
+            principal,
+            new AuthenticationProperties { IsPersistent = false });
 
         return Ok(new { mensagem = "Login realizado com sucesso." });
     }
@@ -64,7 +112,7 @@ public class AuthController : ControllerBase
 
     // READ - Retorna o usuário logado e seu perfil ("Admin" ou "Usuario")
     [Authorize]
-    [HttpGet("me")]
+    [HttpGet("UsuarioLogado")]
     public async Task<ActionResult<UsuarioResumoDto>> UsuarioLogado()
     {
         var usuario = await _userManager.GetUserAsync(User);
@@ -78,6 +126,35 @@ public class AuthController : ControllerBase
             Email = usuario.Email ?? string.Empty,
             UserName = usuario.UserName ?? string.Empty,
             Perfil = roles.Contains("Admin") ? "Admin" : "Usuario"
+        });
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPatch("usuarios/{id}/status")]
+    public async Task<ActionResult<UsuarioResumoDto>> DefinirStatusUsuario(string id, [FromQuery] bool ativo)
+    {
+        var usuario = await _userManager.FindByIdAsync(id);
+        if (usuario == null)
+            return NotFound();
+
+        var usuarioAtual = await _userManager.GetUserAsync(User);
+        if (usuarioAtual != null && usuarioAtual.Id == usuario.Id && !ativo)
+            return BadRequest(new { mensagem = "Você não pode deixar o próprio usuário logado como não ativo." });
+
+        usuario.Ativo = ativo;
+
+        var updateResult = await _userManager.UpdateAsync(usuario);
+        if (!updateResult.Succeeded)
+            return BadRequest(updateResult.Errors.Select(e => e.Description));
+
+        var roles = await _userManager.GetRolesAsync(usuario);
+        return Ok(new UsuarioResumoDto
+        {
+            Id = usuario.Id,
+            Email = usuario.Email ?? string.Empty,
+            UserName = usuario.UserName ?? string.Empty,
+            Perfil = roles.Contains("Admin") ? "Admin" : "Usuario",
+            Ativo = usuario.Ativo
         });
     }
 

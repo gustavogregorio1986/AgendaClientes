@@ -12,5 +12,6 @@ namespace AgendaClientes.Services.Dtos
         public string Email { get; set; } = string.Empty;
         public string UserName { get; set; } = string.Empty;
         public string Perfil { get; set; } = "Usuario";
+        public bool Ativo { get; set; } = true;
     }
 }

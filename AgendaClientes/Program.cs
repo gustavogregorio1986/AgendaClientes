@@ -6,6 +6,7 @@ using AgendaClientes.Infrastructure.Data;
 using AgendaClientes.Repository;
 using AgendaClientes.Repository.Repositories;
 using AgendaClientes.Service;
+using AgendaClientes.Services.Service;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,6 +31,7 @@ builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IEnderecoService, EnderecoService>();
 builder.Services.AddScoped<ITelefoneService, TelefoneService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ViaCepService, ViaCepService>();
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -62,6 +64,12 @@ builder.Services.ConfigureApplicationCookie(options =>
             mensagem = "Não autorizo usar o CRUD sem permissão neste endpoint."
         });
     };
+});
+
+builder.Services.AddHttpClient("ViaCep", client =>
+{
+    client.BaseAddress = new Uri("https://viacep.com.br/ws/");
+    client.Timeout = TimeSpan.FromSeconds(10);
 });
 
 var app = builder.Build();

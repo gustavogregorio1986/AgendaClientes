@@ -1,10 +1,11 @@
-﻿
+﻿using System.ComponentModel.DataAnnotations;
 
-namespace AgendaClientes.Services.Dtos
+public class LoginDto
 {
-    public class LoginDto
-    {
-        public string Email { get; set; } = string.Empty;
-        public string Senha { get; set; } = string.Empty;
-    }
+    [Required(ErrorMessage = "E-mail é obrigatório.")]
+    [EmailAddress(ErrorMessage = "E-mail inválido.")]
+    public string Email { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Senha é obrigatória.")]
+    public string Senha { get; set; } = string.Empty;
 }

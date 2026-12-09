@@ -17,15 +17,18 @@ public class AuthController : ControllerBase
     private readonly IAuthService _authService;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly SignInManager<ApplicationUser> _signInManager;
 
     public AuthController(
         IAuthService authService,
         UserManager<ApplicationUser> userManager,
-        RoleManager<IdentityRole> roleManager)
+        RoleManager<IdentityRole> roleManager,
+        SignInManager<ApplicationUser> signInManager)
     {
         _authService = authService;
         _userManager = userManager;
         _roleManager = roleManager;
+        _signInManager = signInManager;
     }
 
     // CREATE - Cadastra novo usuário escolhendo "Admin" ou "Usuario"
@@ -49,55 +52,28 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Senha))
-            return BadRequest(new { mensagem = "E-mail e senha são obrigatórios." });
-
-        var emailNormalizado = dto.Email.Trim();
-        var usuario = await _userManager.FindByEmailAsync(emailNormalizado);
+        var usuario = await _userManager.FindByEmailAsync(dto.Email.Trim());
         if (usuario == null)
             return Unauthorized(new { mensagem = "E-mail ou senha inválidos." });
 
-        // 1. Verifica bloqueio da conta (se lockout estiver ativo no Identity) e a senha
-        if (await _userManager.IsLockedOutAsync(usuario))
+        // Valida senha e gerencia lockout (incrementa/reseta falhas automaticamente)
+        var resultado = await _signInManager.CheckPasswordSignInAsync(
+            usuario,
+            dto.Senha,
+            lockoutOnFailure: true);
+
+        if (resultado.IsLockedOut)
             return Unauthorized(new { mensagem = "Conta temporariamente bloqueada por excesso de tentativas." });
 
-        var senhaValida = await _userManager.CheckPasswordAsync(usuario, dto.Senha);
-        if (!senhaValida)
-        {
-            await _userManager.AccessFailedAsync(usuario);
+        if (!resultado.Succeeded)
             return Unauthorized(new { mensagem = "E-mail ou senha inválidos." });
-        }
 
-        await _userManager.ResetAccessFailedCountAsync(usuario);
-
-        // 2. Só permite o login se o usuário estiver ATIVO
+        // Verifica regra de negócio após confirmar que a senha está correta
         if (!usuario.Ativo)
             return Unauthorized(new { mensagem = "Usuário inativo. Procure o administrador para ativar sua conta." });
 
-        // 3. Monta as claims (incluindo roles) e emite o cookie de autenticação do Identity
-        var claims = new List<Claim>
-    {
-        new Claim(ClaimTypes.NameIdentifier, usuario.Id),
-        new Claim(ClaimTypes.Name, usuario.UserName ?? usuario.Email ?? string.Empty),
-        new Claim(ClaimTypes.Email, usuario.Email ?? string.Empty)
-    };
-
-        var roles = await _userManager.GetRolesAsync(usuario);
-        foreach (var role in roles)
-        {
-            claims.Add(new Claim(ClaimTypes.Role, role));
-        }
-
-        var claimsExtras = await _userManager.GetClaimsAsync(usuario);
-        claims.AddRange(claimsExtras);
-
-        var identity = new ClaimsIdentity(claims, IdentityConstants.ApplicationScheme);
-        var principal = new ClaimsPrincipal(identity);
-
-        await HttpContext.SignInAsync(
-            IdentityConstants.ApplicationScheme,
-            principal,
-            new AuthenticationProperties { IsPersistent = false });
+        // Busca roles, claims extras do banco e emite o cookie do Identity automaticamente
+        await _signInManager.SignInAsync(usuario, isPersistent: false);
 
         return Ok(new { mensagem = "Login realizado com sucesso." });
     }

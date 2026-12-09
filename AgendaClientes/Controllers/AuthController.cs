@@ -26,6 +26,7 @@ public class AuthController : ControllerBase
         _roleManager = roleManager;
     }
 
+    // CREATE - Cadastra novo usuário escolhendo "Admin" ou "Usuario"
     [HttpPost("registrar")]
     public async Task<IActionResult> Registrar([FromBody] RegistroDto dto)
     {
@@ -36,19 +37,8 @@ public class AuthController : ControllerBase
         var usuarioCriado = await _userManager.FindByEmailAsync(dto.Email);
         if (usuarioCriado != null)
         {
-            var perfilEscolhido = string.Equals(dto.Perfil, "Admin", StringComparison.OrdinalIgnoreCase)
-                ? "Admin"
-                : "Usuario";
-
-            if (!await _roleManager.RoleExistsAsync(perfilEscolhido))
-            {
-                await _roleManager.CreateAsync(new IdentityRole(perfilEscolhido));
-            }
-
-            if (!await _userManager.IsInRoleAsync(usuarioCriado, perfilEscolhido))
-            {
-                await _userManager.AddToRoleAsync(usuarioCriado, perfilEscolhido);
-            }
+            var perfilEscolhido = NormalizarPerfil(dto.Perfil);
+            await GarantirRoleEAtribuirAsync(usuarioCriado, perfilEscolhido);
         }
 
         return Ok(new { mensagem = "Usuário cadastrado com sucesso." });
@@ -72,7 +62,7 @@ public class AuthController : ControllerBase
         return Ok(new { mensagem = "Logout realizado com sucesso." });
     }
 
-    // Retorna o usuário logado e se ele é Admin ou Usuario
+    // READ - Retorna o usuário logado e seu perfil ("Admin" ou "Usuario")
     [Authorize]
     [HttpGet("me")]
     public async Task<ActionResult<UsuarioResumoDto>> UsuarioLogado()
@@ -91,7 +81,7 @@ public class AuthController : ControllerBase
         });
     }
 
-    // Lista os usuários para escolher no front-end (ex.: num <select>)
+    // READ - Lista todos os usuários para escolher no front-end
     [Authorize]
     [HttpGet("usuarios")]
     public async Task<ActionResult<List<UsuarioResumoDto>>> ListarUsuarios()
@@ -114,7 +104,7 @@ public class AuthController : ControllerBase
         return Ok(lista);
     }
 
-    // Busca um usuário específico após a escolha pelo id
+    // READ - Busca um usuário específico pelo ID
     [Authorize]
     [HttpGet("usuarios/{id}")]
     public async Task<ActionResult<UsuarioResumoDto>> ObterUsuarioPorId(string id)
@@ -131,5 +121,79 @@ public class AuthController : ControllerBase
             UserName = usuario.UserName ?? string.Empty,
             Perfil = roles.Contains("Admin") ? "Admin" : "Usuario"
         });
+    }
+
+    // UPDATE - Atualiza e-mail/username e o perfil ("Admin" ou "Usuario")
+    [Authorize(Roles = "Admin")]
+    [HttpPut("usuarios/{id}")]
+    public async Task<IActionResult> AtualizarUsuario(string id, [FromBody] AtualizarUsuarioDto dto)
+    {
+        var usuario = await _userManager.FindByIdAsync(id);
+        if (usuario == null)
+            return NotFound();
+
+        if (!string.IsNullOrWhiteSpace(dto.Email))
+        {
+            var setEmailResult = await _userManager.SetEmailAsync(usuario, dto.Email);
+            if (!setEmailResult.Succeeded)
+                return BadRequest(setEmailResult.Errors.Select(e => e.Description));
+
+            var setUserNameResult = await _userManager.SetUserNameAsync(usuario, dto.Email);
+            if (!setUserNameResult.Succeeded)
+                return BadRequest(setUserNameResult.Errors.Select(e => e.Description));
+        }
+
+        var rolesAtuais = await _userManager.GetRolesAsync(usuario);
+        if (rolesAtuais.Count > 0)
+        {
+            var removeResult = await _userManager.RemoveFromRolesAsync(usuario, rolesAtuais);
+            if (!removeResult.Succeeded)
+                return BadRequest(removeResult.Errors.Select(e => e.Description));
+        }
+
+        var novoPerfil = NormalizarPerfil(dto.Perfil);
+        await GarantirRoleEAtribuirAsync(usuario, novoPerfil);
+
+        return NoContent();
+    }
+
+    // DELETE - Exclui um usuário pelo ID
+    [Authorize(Roles = "Admin")]
+    [HttpDelete("usuarios/{id}")]
+    public async Task<IActionResult> ExcluirUsuario(string id)
+    {
+        var usuario = await _userManager.FindByIdAsync(id);
+        if (usuario == null)
+            return NotFound();
+
+        var usuarioAtual = await _userManager.GetUserAsync(User);
+        if (usuarioAtual != null && usuarioAtual.Id == usuario.Id)
+            return BadRequest(new { mensagem = "Você não pode excluir o próprio usuário logado." });
+
+        var resultado = await _userManager.DeleteAsync(usuario);
+        if (!resultado.Succeeded)
+            return BadRequest(resultado.Errors.Select(e => e.Description));
+
+        return NoContent();
+    }
+
+    private static string NormalizarPerfil(string? perfil)
+    {
+        return string.Equals(perfil, "Admin", StringComparison.OrdinalIgnoreCase)
+            ? "Admin"
+            : "Usuario";
+    }
+
+    private async Task GarantirRoleEAtribuirAsync(ApplicationUser usuario, string perfil)
+    {
+        if (!await _roleManager.RoleExistsAsync(perfil))
+        {
+            await _roleManager.CreateAsync(new IdentityRole(perfil));
+        }
+
+        if (!await _userManager.IsInRoleAsync(usuario, perfil))
+        {
+            await _userManager.AddToRoleAsync(usuario, perfil);
+        }
     }
 }

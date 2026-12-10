@@ -9,4 +9,6 @@ public interface IEnderecoService
     Task<bool> RemoverAsync(int id);
 
     Task<IEnumerable<Endereco>> ObterTodosAsync();
+
+    Task<Endereco?> AtualizarAsync(int id, Endereco endereco);
 }

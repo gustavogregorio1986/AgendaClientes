@@ -18,6 +18,30 @@ public class EnderecosController : ControllerBase
         _enderecoService = enderecoService;
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Listar(CancellationToken ct = default)
+    {
+        var enderecos = await _enderecoService.ObterTodosAsync();
+        return Ok(enderecos.Select(MapearParaResposta));
+    }
+
+    [HttpGet("cliente/{clienteId:int}")]
+    public async Task<IActionResult> ListarPorCliente()
+    {
+        var enderecos = await _enderecoService.ObterTodosAsync();
+        return Ok(enderecos);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> ObterPorId(int id, CancellationToken ct = default)
+    {
+        var endereco = await _enderecoService.ObterPorIdAsync(id);
+        if (endereco is null)
+            return NotFound();
+
+        return Ok(MapearParaResposta(endereco));
+    }
+
     [HttpPost]
     public async Task<IActionResult> Criar(
         [FromBody] CriarEnderecoRequest request,
@@ -38,20 +62,10 @@ public class EnderecosController : ControllerBase
             if (enderecoCriado is null)
                 return NotFound("CEP ou cliente não encontrado.");
 
-            var resposta = new EnderecoRespostaDto
-            {
-                Id = enderecoCriado.Id,
-                ClienteId = enderecoCriado.ClienteId,
-                Cep = enderecoCriado.Cep,
-                Logradouro = enderecoCriado.Logradouro,
-                Numero = enderecoCriado.Numero,
-                Complemento = enderecoCriado.Complemento,
-                Bairro = enderecoCriado.Bairro,
-                Cidade = enderecoCriado.Cidade,
-                Estado = enderecoCriado.Estado
-            };
-
-            return CreatedAtAction(nameof(ObterPorId), new { id = enderecoCriado.Id }, resposta);
+            return CreatedAtAction(
+                nameof(ObterPorId),
+                new { id = enderecoCriado.Id },
+                MapearParaResposta(enderecoCriado));
         }
         catch (KeyNotFoundException ex)
         {
@@ -67,34 +81,16 @@ public class EnderecosController : ControllerBase
         }
     }
 
-    [HttpGet]
-    public async Task<IActionResult> ListarTodos()
+    private static EnderecoRespostaDto MapearParaResposta(Endereco e) => new()
     {
-        var enderecos = await _enderecoService.ObterTodosAsync();
-        return Ok(enderecos);
-    }
-
-    [HttpGet("{id:int}")]
-    public async Task<IActionResult> ObterPorId(int id, CancellationToken ct = default)
-    {
-        var endereco = await _enderecoService.ObterPorIdAsync(id);
-
-        if (endereco is null)
-            return NotFound();
-
-        var resposta = new EnderecoRespostaDto
-        {
-            Id = endereco.Id,
-            ClienteId = endereco.ClienteId,
-            Cep = endereco.Cep,
-            Logradouro = endereco.Logradouro,
-            Numero = endereco.Numero,
-            Complemento = endereco.Complemento,
-            Bairro = endereco.Bairro,
-            Cidade = endereco.Cidade,
-            Estado = endereco.Estado
-        };
-
-        return Ok(resposta);
-    }
+        Id = e.Id,
+        ClienteId = e.ClienteId,
+        Cep = e.Cep,
+        Logradouro = e.Logradouro,
+        Numero = e.Numero,
+        Complemento = e.Complemento,
+        Bairro = e.Bairro,
+        Cidade = e.Cidade,
+        Estado = e.Estado
+    };
 }

@@ -66,6 +66,29 @@ public class EnderecoService : IEnderecoService
         return cliente.Endereco;
     }
 
+    public async Task<Endereco?> AtualizarAsync(int id, Endereco endereco)
+    {
+        var enderecoExistente = await _enderecoRepository.ObterPorIdAsync(id);
+        if (enderecoExistente is null)
+            return null;
+
+        var dadosCep = await BuscarCepAsync(endereco.Cep)
+            ?? throw new ArgumentException("CEP inválido ou não encontrado.");
+
+        var cepLimpo = Regex.Replace(endereco.Cep, @"\D", "");
+
+        enderecoExistente.Cep = cepLimpo;
+        enderecoExistente.Logradouro = dadosCep.Logradouro ?? string.Empty;
+        enderecoExistente.Numero = endereco.Numero;
+        enderecoExistente.Complemento = endereco.Complemento;
+        enderecoExistente.Bairro = dadosCep.Bairro ?? string.Empty;
+        enderecoExistente.Cidade = dadosCep.Localidade ?? string.Empty;
+        enderecoExistente.Estado = dadosCep.Uf ?? string.Empty;
+
+        await _enderecoRepository.AtualizarAsync(enderecoExistente);
+        return enderecoExistente;
+    }
+
     public async Task<bool> RemoverAsync(int id)
     {
         var endereco = await _enderecoRepository.ObterPorIdAsync(id);

@@ -1,4 +1,5 @@
 using AgendaClientes.API.Data;
+using AgendaClientes.Application.Services;
 using AgendaClientes.Domain.Entidades;
 using AgendaClientes.Domain.Repositories.Interface;
 using AgendaClientes.Domain.Services.Interfaces;
@@ -26,12 +27,14 @@ builder.Services.AddDbContext<AgendaClientesDbContext>(options =>
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 builder.Services.AddScoped<IEnderecoRepository, EnderecoRepository>();
 builder.Services.AddScoped<ITelefoneRepository, TelefoneRepository>();
+builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 //Service 
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IEnderecoService, EnderecoService>();
 builder.Services.AddScoped<ITelefoneService, TelefoneService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ViaCepService, ViaCepService>();
+builder.Services.AddScoped<IAuditService, AuditService>();
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {

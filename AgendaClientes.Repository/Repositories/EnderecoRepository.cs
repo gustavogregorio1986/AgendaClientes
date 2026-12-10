@@ -25,6 +25,13 @@ namespace AgendaClientes.Repository.Repositories
             await _context.SaveChangesAsync();
         }
 
+        public async Task<IEnumerable<Endereco>> ObterTodosAsync()
+        {
+            return await _context.Enderecos
+                .AsNoTracking()
+                .ToListAsync();
+        }
+
         public async Task AtualizarAsync(Endereco endereco)
         {
             _context.Enderecos.Update(endereco);

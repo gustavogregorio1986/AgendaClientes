@@ -25,6 +25,7 @@ public class AgendaClientesDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Endereco> Enderecos => Set<Endereco>();
     public DbSet<Telefone> Telefones => Set<Telefone>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

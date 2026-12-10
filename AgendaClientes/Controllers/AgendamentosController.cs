@@ -1,0 +1,110 @@
+﻿using AgendaClientes.Domain.Entidades;
+using AgendaClientes.Domain.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public class AgendamentosController : ControllerBase
+{
+    private readonly IAgendamentoService _agendamentoService;
+
+    public AgendamentosController(IAgendamentoService agendamentoService)
+    {
+        _agendamentoService = agendamentoService;
+    }
+
+    // GET: api/agendamentos?dataInicio=...&dataFim=...
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<Agendamento>>> Listar(
+        [FromQuery] DateTime? dataInicio,
+        [FromQuery] DateTime? dataFim,
+        CancellationToken ct = default)
+    {
+        var itens = await _agendamentoService.ListarAsync(dataInicio, dataFim, ct);
+        return Ok(itens);
+    }
+
+    // GET: api/agendamentos/5
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<Agendamento>> ObterPorId(
+        int id,
+        CancellationToken ct = default)
+    {
+        var agendamento = await _agendamentoService.ObterPorIdAsync(id, ct);
+        if (agendamento is null)
+            return NotFound("Agendamento não encontrado.");
+
+        return Ok(agendamento);
+    }
+
+    // POST: api/agendamentos
+    [HttpPost]
+    public async Task<ActionResult<Agendamento>> Criar(
+        [FromBody] Agendamento agendamento,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            var criado = await _agendamentoService.CriarAsync(agendamento, ct);
+            return CreatedAtAction(nameof(ObterPorId), new { id = criado.Id }, criado);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
+    // PUT: api/agendamentos/5
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<Agendamento>> Atualizar(
+        int id,
+        [FromBody] Agendamento agendamento,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            var atualizado = await _agendamentoService.AtualizarAsync(id, agendamento, ct);
+            if (atualizado is null)
+                return NotFound("Agendamento não encontrado.");
+
+            return Ok(atualizado);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
+    // DELETE: api/agendamentos/5
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Excluir(
+        int id,
+        CancellationToken ct = default)
+    {
+        var removido = await _agendamentoService.ExcluirAsync(id, ct);
+        if (!removido)
+            return NotFound("Agendamento não encontrado.");
+
+        return NoContent();
+    }
+}

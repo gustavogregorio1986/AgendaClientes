@@ -13,5 +13,6 @@ namespace AgendaClientes.Domain.Repositories.Interface
         Task AdicionarAsync(Endereco endereco);
         Task AtualizarAsync(Endereco endereco);
         Task RemoverAsync(Endereco endereco);
+        Task<IEnumerable<Endereco>> ObterTodosAsync();
     }
 }

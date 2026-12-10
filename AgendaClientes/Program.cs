@@ -1,15 +1,19 @@
 using AgendaClientes.API.Data;
 using AgendaClientes.Application.Services;
 using AgendaClientes.Domain.Entidades;
+using AgendaClientes.Domain.Interfaces;
 using AgendaClientes.Domain.Repositories.Interface;
 using AgendaClientes.Domain.Services.Interfaces;
 using AgendaClientes.Infrastructure.Data;
+using AgendaClientes.Infrastructure.Repositories;
 using AgendaClientes.Repository;
 using AgendaClientes.Repository.Repositories;
 using AgendaClientes.Service;
 using AgendaClientes.Services.Service;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Service;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,11 +27,18 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<AgendaClientesDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+    });
+
 //repository
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 builder.Services.AddScoped<IEnderecoRepository, EnderecoRepository>();
 builder.Services.AddScoped<ITelefoneRepository, TelefoneRepository>();
 builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+builder.Services.AddScoped<IAgendamentoRepository, AgendamentoRepository>();
 //Service 
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IEnderecoService, EnderecoService>();
@@ -35,6 +46,7 @@ builder.Services.AddScoped<ITelefoneService, TelefoneService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ViaCepService, ViaCepService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {

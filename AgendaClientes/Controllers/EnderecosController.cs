@@ -1,102 +1,100 @@
-﻿using AgendaClientes.Domain.Services.Interfaces;
-using AgendaClientes.Service;
-using AgendaClientes.Services.Dtos;
-using AgendaClientes.Services.Service;
+﻿using AgendaClientes.API.DTOs;
+using AgendaClientes.Domain.Entidades;
+using AgendaClientes.Domain.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace AgendaClientes.Api.Controllers;
+namespace AgendaClientes.API.Controllers;
 
-[ApiController]
-[Route("api/clientes/{clienteId:int}/endereco")]
 [Authorize]
+[ApiController]
+[Route("api/[controller]")]
 public class EnderecosController : ControllerBase
 {
     private readonly IEnderecoService _enderecoService;
-    private readonly ViaCepService _viaCepService;
 
-    public EnderecosController(IEnderecoService enderecoService, ViaCepService viaCepService)
+    public EnderecosController(IEnderecoService enderecoService)
     {
         _enderecoService = enderecoService;
-        _viaCepService = viaCepService;
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Criar(
+        [FromBody] CriarEnderecoRequest request,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            var endereco = new Endereco
+            {
+                ClienteId = request.ClienteId,
+                Cep = request.Cep,
+                Numero = request.Numero,
+                Complemento = request.Complemento
+            };
+
+            var enderecoCriado = await _enderecoService.SalvarParaClienteAsync(request.ClienteId, endereco);
+
+            if (enderecoCriado is null)
+                return NotFound("CEP ou cliente não encontrado.");
+
+            var resposta = new EnderecoRespostaDto
+            {
+                Id = enderecoCriado.Id,
+                ClienteId = enderecoCriado.ClienteId,
+                Cep = enderecoCriado.Cep,
+                Logradouro = enderecoCriado.Logradouro,
+                Numero = enderecoCriado.Numero,
+                Complemento = enderecoCriado.Complemento,
+                Bairro = enderecoCriado.Bairro,
+                Cidade = enderecoCriado.Cidade,
+                Estado = enderecoCriado.Estado
+            };
+
+            return CreatedAtAction(nameof(ObterPorId), new { id = enderecoCriado.Id }, resposta);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
     }
 
     [HttpGet]
-    public async Task<ActionResult<EnderecoDto>> Obter(int clienteId)
+    public async Task<IActionResult> ListarTodos()
     {
-        if (clienteId <= 0)
-            return BadRequest(new { mensagem = "ID do cliente inválido." });
-
-        var endereco = await _enderecoService.ObterPorIdAsync(clienteId);
-        if (endereco == null)
-            return NotFound(new { mensagem = "Endereço não encontrado para este cliente." });
-
-        return Ok(EnderecoService.MapearParaDto(endereco));
+        var enderecos = await _enderecoService.ObterTodosAsync();
+        return Ok(enderecos);
     }
 
-    [HttpPut]
-    public async Task<ActionResult<EnderecoDto>> Salvar(int clienteId, [FromBody] EnderecoDto dto)
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> ObterPorId(int id, CancellationToken ct = default)
     {
-        if (clienteId <= 0)
-            return BadRequest(new { mensagem = "ID do cliente inválido." });
+        var endereco = await _enderecoService.ObterPorIdAsync(id);
 
-        if (dto == null)
-            return BadRequest(new { mensagem = "Dados do endereço são obrigatórios." });
+        if (endereco is null)
+            return NotFound();
 
-        if (!string.IsNullOrWhiteSpace(dto.Cep))
+        var resposta = new EnderecoRespostaDto
         {
-            var cepInfo = await _viaCepService.BuscarPorCepAsync(dto.Cep);
-            if (cepInfo == null)
-                return BadRequest(new { mensagem = "CEP inválido ou não encontrado." });
+            Id = endereco.Id,
+            ClienteId = endereco.ClienteId,
+            Cep = endereco.Cep,
+            Logradouro = endereco.Logradouro,
+            Numero = endereco.Numero,
+            Complemento = endereco.Complemento,
+            Bairro = endereco.Bairro,
+            Cidade = endereco.Cidade,
+            Estado = endereco.Estado
+        };
 
-            dto.Logradouro = string.IsNullOrWhiteSpace(dto.Logradouro) ? cepInfo.Logradouro : dto.Logradouro;
-            dto.Bairro = string.IsNullOrWhiteSpace(dto.Bairro) ? cepInfo.Bairro : dto.Bairro;
-            dto.Cidade = string.IsNullOrWhiteSpace(dto.Cidade) ? cepInfo.Localidade : dto.Cidade;
-            dto.Estado = string.IsNullOrWhiteSpace(dto.Estado) ? cepInfo.Uf : dto.Estado;
-            if (string.IsNullOrWhiteSpace(dto.Complemento))
-                dto.Complemento = cepInfo.Complemento;
-        }
-
-        var entidade = EnderecoService.MapearParaEntidade(dto);
-        var salvo = await _enderecoService.SalvarParaClienteAsync(clienteId, entidade);
-
-        if (salvo == null)
-            return NotFound(new { mensagem = "Cliente não encontrado para associar o endereço." });
-
-        return Ok(EnderecoService.MapearParaDto(salvo));
-    }
-
-    [HttpGet("cep/{cep}")]
-    public async Task<IActionResult> BuscarPorCep(string cep)
-    {
-        if (string.IsNullOrWhiteSpace(cep))
-            return BadRequest(new { mensagem = "CEP é obrigatório." });
-
-        var endereco = await _viaCepService.BuscarPorCepAsync(cep);
-        if (endereco == null)
-            return NotFound(new { mensagem = "CEP inválido ou não encontrado." });
-
-        return Ok(new
-        {
-            cep = endereco.Cep,
-            logradouro = endereco.Logradouro,
-            complemento = endereco.Complemento,
-            bairro = endereco.Bairro,
-            cidade = endereco.Localidade,
-            estado = endereco.Uf
-        });
-    }
-
-    [HttpDelete]
-    public async Task<IActionResult> Remover(int clienteId)
-    {
-        if (clienteId <= 0)
-            return BadRequest(new { mensagem = "ID do cliente inválido." });
-
-        var removido = await _enderecoService.RemoverAsync(clienteId);
-        if (!removido)
-            return NotFound(new { mensagem = "Endereço não encontrado para remoção." });
-
-        return NoContent();
+        return Ok(resposta);
     }
 }

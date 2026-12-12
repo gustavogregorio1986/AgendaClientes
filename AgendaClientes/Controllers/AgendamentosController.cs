@@ -41,11 +41,10 @@ public class AgendamentosController : ControllerBase
         return Ok(agendamento);
     }
 
-    // POST: api/agendamentos
     [HttpPost]
     public async Task<ActionResult<Agendamento>> Criar(
         [FromBody] Agendamento agendamento,
-        CancellationToken ct = default)
+        CancellationToken ct)
     {
         try
         {
@@ -54,15 +53,15 @@ public class AgendamentosController : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(ex.Message);
+            return BadRequest(new { mensagem = ex.Message });
         }
         catch (KeyNotFoundException ex)
         {
-            return NotFound(ex.Message);
+            return NotFound(new { mensagem = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
-            return Conflict(ex.Message);
+            return Conflict(new { mensagem = ex.Message });
         }
     }
 

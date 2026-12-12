@@ -104,4 +104,11 @@ public class AgendamentoService : IAgendamentoService
     {
         return await _repository.ExcluirAsync(id, ct);
     }
+
+    public async Task<bool> ClienteExisteAsync(
+         int clienteId,
+         CancellationToken ct = default)
+    {
+        return await _repository.ClienteExisteAsync(clienteId, ct);
+    }
 }

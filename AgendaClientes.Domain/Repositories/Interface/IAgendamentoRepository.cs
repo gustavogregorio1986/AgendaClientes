@@ -13,6 +13,7 @@ public interface IAgendamentoRepository
         int id,
         CancellationToken ct = default);
 
+
     Task<bool> ClienteExisteAsync(
         int clienteId,
         CancellationToken ct = default);

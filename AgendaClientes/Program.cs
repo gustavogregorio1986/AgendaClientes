@@ -46,7 +46,7 @@ builder.Services.AddScoped<ITelefoneService, TelefoneService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ViaCepService, ViaCepService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
-builder.Services.AddScoped<IAgendamentoService, IAgendamentoService>();
+builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {

@@ -29,6 +29,13 @@ public class AgendamentoService : IAgendamentoService
         return await _repository.ObterPorIdAsync(id, ct);
     }
 
+    public async Task<bool> CancelarAsync(
+        int id,
+        CancellationToken ct = default)
+    {
+        return await _repository.CancelarAsync(id, ct);
+    }
+
     public async Task<Agendamento> CriarAsync(
         Agendamento agendamento,
         CancellationToken ct = default)

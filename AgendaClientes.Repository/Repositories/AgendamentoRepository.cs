@@ -116,4 +116,22 @@ public class AgendamentoRepository : IAgendamentoRepository
         await _context.SaveChangesAsync(ct);
         return true;
     }
+
+    public async Task<bool> CancelarAsync(
+    int id,
+    CancellationToken ct = default)
+    {
+        var existente = await _context.Agendamentos
+            .FirstOrDefaultAsync(a => a.Id == id, ct);
+
+        if (existente is null)
+            return false;
+
+        if (existente.Status == StatusAgendamento.Cancelado)
+            throw new InvalidOperationException("O agendamento já está cancelado.");
+
+        existente.Status = StatusAgendamento.Cancelado;
+        await _context.SaveChangesAsync(ct);
+        return true;
+    }
 }

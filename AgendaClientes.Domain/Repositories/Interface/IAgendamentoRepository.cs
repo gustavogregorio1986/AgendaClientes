@@ -28,6 +28,10 @@ public interface IAgendamentoRepository
         Agendamento agendamento,
         CancellationToken ct = default);
 
+    Task<bool> CancelarAsync(
+        int id,
+        CancellationToken ct = default);
+
     Task<Agendamento?> AtualizarAsync(
         int id,
         Agendamento agendamento,

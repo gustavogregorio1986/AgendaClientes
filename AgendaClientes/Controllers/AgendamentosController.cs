@@ -65,6 +65,24 @@ public class AgendamentosController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "Admin")]
+    [HttpPatch("{id:int}/cancelar")]
+    public async Task<IActionResult> Cancelar(int id, CancellationToken ct)
+    {
+        try
+        {
+            var cancelado = await _agendamentoService.CancelarAsync(id, ct);
+            if (!cancelado)
+                return NotFound(new { mensagem = "Agendamento não encontrado." });
+
+            return Ok(new { mensagem = "Agendamento cancelado com sucesso." });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { mensagem = ex.Message });
+        }
+    }
+
     // PUT: api/agendamentos/5
     [HttpPut("{id:int}")]
     public async Task<ActionResult<Agendamento>> Atualizar(

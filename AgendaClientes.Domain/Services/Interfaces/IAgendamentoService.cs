@@ -9,6 +9,10 @@ public interface IAgendamentoService
         DateTime? dataFim,
         CancellationToken ct = default);
 
+    Task<bool> CancelarAsync(
+    int id,
+    CancellationToken ct = default);
+
     Task<bool> ClienteExisteAsync(
         int clienteId,
         CancellationToken ct = default);
@@ -25,6 +29,8 @@ public interface IAgendamentoService
         int id,
         Agendamento agendamento,
         CancellationToken ct = default);
+
+    
 
     Task<bool> ExcluirAsync(
         int id,

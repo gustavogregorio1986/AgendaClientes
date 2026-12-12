@@ -1,8 +1,9 @@
 ﻿using AgendaClientes.Domain.Entidades;
 using AgendaClientes.Domain.Enum;
-using AgendaClientes.Domain.Interfaces;
+using AgendaClientes.Domain.Repositories.Interfaces;
+using AgendaClientes.Domain.Services.Interfaces;
 
-namespace Service; // ou o namespace do seu projeto Service
+namespace AgendaClientes.Services.Service; // ajuste para o namespace do seu projeto de Service
 
 public class AgendamentoService : IAgendamentoService
 {
@@ -18,10 +19,12 @@ public class AgendamentoService : IAgendamentoService
         DateTime? dataFim,
         CancellationToken ct = default)
     {
-        return await _repository.ObterTodosAsync(dataInicio, dataFim, ct);
+        return await _repository.ListarAsync(dataInicio, dataFim, ct);
     }
 
-    public async Task<Agendamento?> ObterPorIdAsync(int id, CancellationToken ct = default)
+    public async Task<Agendamento?> ObterPorIdAsync(
+        int id,
+        CancellationToken ct = default)
     {
         return await _repository.ObterPorIdAsync(id, ct);
     }
@@ -40,25 +43,21 @@ public class AgendamentoService : IAgendamentoService
         var existeConflito = await _repository.ExisteConflitoHorarioAsync(
             agendamento.DataHoraInicio,
             agendamento.DataHoraFim,
-            null,
-            ct);
+            ignorarAgendamentoId: null,
+            ct: ct);
 
         if (existeConflito)
             throw new InvalidOperationException("Já existe um agendamento nesse intervalo de horário.");
 
-        // Garante que o banco gere o Id do agendamento e que o EF Core não tente inserir na tabela Clientes
         agendamento.Id = 0;
         agendamento.Cliente = null;
-
         agendamento.TipoAtendimento = agendamento.TipoAtendimento.Trim();
         agendamento.Observacoes = string.IsNullOrWhiteSpace(agendamento.Observacoes)
             ? null
             : agendamento.Observacoes.Trim();
         agendamento.Status = StatusAgendamento.Agendado;
 
-        await _repository.AdicionarAsync(agendamento, ct);
-
-        return (await _repository.ObterPorIdAsync(agendamento.Id, ct))!;
+        return await _repository.CriarAsync(agendamento, ct);
     }
 
     public async Task<Agendamento?> AtualizarAsync(
@@ -80,8 +79,8 @@ public class AgendamentoService : IAgendamentoService
         var existeConflito = await _repository.ExisteConflitoHorarioAsync(
             agendamento.DataHoraInicio,
             agendamento.DataHoraFim,
-            id,
-            ct);
+            ignorarAgendamentoId: id,
+            ct: ct);
 
         if (existeConflito)
             throw new InvalidOperationException("Já existe outro agendamento nesse intervalo de horário.");
@@ -96,18 +95,13 @@ public class AgendamentoService : IAgendamentoService
             : agendamento.Observacoes.Trim();
         existente.Status = agendamento.Status;
 
-        await _repository.AtualizarAsync(existente, ct);
-
-        return await _repository.ObterPorIdAsync(id, ct);
+        return await _repository.AtualizarAsync(id, existente, ct);
     }
 
-    public async Task<bool> ExcluirAsync(int id, CancellationToken ct = default)
+    public async Task<bool> ExcluirAsync(
+        int id,
+        CancellationToken ct = default)
     {
-        var existente = await _repository.ObterPorIdAsync(id, ct);
-        if (existente is null)
-            return false;
-
-        await _repository.RemoverAsync(existente, ct);
-        return true;
+        return await _repository.ExcluirAsync(id, ct);
     }
 }

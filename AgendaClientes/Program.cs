@@ -1,8 +1,8 @@
 using AgendaClientes.API.Data;
 using AgendaClientes.Application.Services;
 using AgendaClientes.Domain.Entidades;
-using AgendaClientes.Domain.Interfaces;
 using AgendaClientes.Domain.Repositories.Interface;
+using AgendaClientes.Domain.Repositories.Interfaces;
 using AgendaClientes.Domain.Services.Interfaces;
 using AgendaClientes.Infrastructure.Data;
 using AgendaClientes.Infrastructure.Repositories;
@@ -46,7 +46,7 @@ builder.Services.AddScoped<ITelefoneService, TelefoneService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ViaCepService, ViaCepService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
-builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
+builder.Services.AddScoped<IAgendamentoService, IAgendamentoService>();
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {

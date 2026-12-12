@@ -1,5 +1,5 @@
 ﻿using AgendaClientes.Domain.Entidades;
-using AgendaClientes.Domain.Interfaces;
+using AgendaClientes.Domain.Repositories.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,9 +10,9 @@ namespace API.Controllers;
 [Authorize]
 public class AgendamentosController : ControllerBase
 {
-    private readonly IAgendamentoService _agendamentoService;
+    private readonly IAgendamentoRepository _agendamentoService;
 
-    public AgendamentosController(IAgendamentoService agendamentoService)
+    public AgendamentosController(IAgendamentoRepository agendamentoService)
     {
         _agendamentoService = agendamentoService;
     }

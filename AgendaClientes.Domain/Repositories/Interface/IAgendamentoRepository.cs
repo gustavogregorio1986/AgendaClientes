@@ -1,8 +1,8 @@
 ﻿using AgendaClientes.Domain.Entidades;
 
-namespace AgendaClientes.Domain.Interfaces;
+namespace AgendaClientes.Domain.Repositories.Interfaces;
 
-public interface IAgendamentoService
+public interface IAgendamentoRepository
 {
     Task<IEnumerable<Agendamento>> ListarAsync(
         DateTime? dataInicio,
@@ -11,6 +11,16 @@ public interface IAgendamentoService
 
     Task<Agendamento?> ObterPorIdAsync(
         int id,
+        CancellationToken ct = default);
+
+    Task<bool> ClienteExisteAsync(
+        int clienteId,
+        CancellationToken ct = default);
+
+    Task<bool> ExisteConflitoHorarioAsync(
+        DateTime dataHoraInicio,
+        DateTime dataHoraFim,
+        int? ignorarAgendamentoId = null,
         CancellationToken ct = default);
 
     Task<Agendamento> CriarAsync(

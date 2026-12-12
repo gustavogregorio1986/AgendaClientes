@@ -1,21 +1,21 @@
 ﻿using AgendaClientes.Domain.Entidades;
 using AgendaClientes.Domain.Enum;
-using AgendaClientes.Domain.Interfaces;
+using AgendaClientes.Domain.Repositories.Interfaces;
 using AgendaClientes.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace AgendaClientes.Infrastructure.Repositories;
+namespace AgendaClientes.Infrastructure.Repositories; // ajuste para o namespace do seu repositório
 
 public class AgendamentoRepository : IAgendamentoRepository
 {
-    private readonly AgendaClientesDbContext _context;
+    private readonly AgendaClientesDbContext _context; // ajuste para o nome do seu DbContext
 
     public AgendamentoRepository(AgendaClientesDbContext context)
     {
         _context = context;
     }
 
-    public async Task<IEnumerable<Agendamento>> ObterTodosAsync(
+    public async Task<IEnumerable<Agendamento>> ListarAsync(
         DateTime? dataInicio,
         DateTime? dataFim,
         CancellationToken ct = default)
@@ -23,9 +23,6 @@ public class AgendamentoRepository : IAgendamentoRepository
         var query = _context.Agendamentos
             .AsNoTracking()
             .Include(a => a.Cliente)
-                .ThenInclude(c => c.Endereco)
-            .Include(a => a.Cliente)
-                .ThenInclude(c => c.ListaTel)
             .AsQueryable();
 
         if (dataInicio.HasValue)
@@ -39,17 +36,19 @@ public class AgendamentoRepository : IAgendamentoRepository
             .ToListAsync(ct);
     }
 
-    public async Task<Agendamento?> ObterPorIdAsync(int id, CancellationToken ct = default)
+    public async Task<Agendamento?> ObterPorIdAsync(
+        int id,
+        CancellationToken ct = default)
     {
         return await _context.Agendamentos
+            .AsNoTracking()
             .Include(a => a.Cliente)
-                .ThenInclude(c => c.Endereco)
-            .Include(a => a.Cliente)
-                .ThenInclude(c => c.ListaTel)
             .FirstOrDefaultAsync(a => a.Id == id, ct);
     }
 
-    public async Task<bool> ClienteExisteAsync(int clienteId, CancellationToken ct = default)
+    public async Task<bool> ClienteExisteAsync(
+        int clienteId,
+        CancellationToken ct = default)
     {
         return await _context.Clientes
             .AsNoTracking()
@@ -57,8 +56,8 @@ public class AgendamentoRepository : IAgendamentoRepository
     }
 
     public async Task<bool> ExisteConflitoHorarioAsync(
-        DateTime inicio,
-        DateTime fim,
+        DateTime dataHoraInicio,
+        DateTime dataHoraFim,
         int? ignorarAgendamentoId = null,
         CancellationToken ct = default)
     {
@@ -67,26 +66,54 @@ public class AgendamentoRepository : IAgendamentoRepository
             .AnyAsync(a =>
                 a.Status != StatusAgendamento.Cancelado &&
                 (!ignorarAgendamentoId.HasValue || a.Id != ignorarAgendamentoId.Value) &&
-                a.DataHoraInicio < fim &&
-                a.DataHoraFim > inicio,
+                a.DataHoraInicio < dataHoraFim &&
+                a.DataHoraFim > dataHoraInicio,
                 ct);
     }
 
-    public async Task AdicionarAsync(Agendamento agendamento, CancellationToken ct = default)
+    public async Task<Agendamento> CriarAsync(
+        Agendamento agendamento,
+        CancellationToken ct = default)
     {
         await _context.Agendamentos.AddAsync(agendamento, ct);
         await _context.SaveChangesAsync(ct);
+        return agendamento;
     }
 
-    public async Task AtualizarAsync(Agendamento agendamento, CancellationToken ct = default)
+    public async Task<Agendamento?> AtualizarAsync(
+        int id,
+        Agendamento agendamento,
+        CancellationToken ct = default)
     {
-        _context.Agendamentos.Update(agendamento);
+        var existente = await _context.Agendamentos
+            .FirstOrDefaultAsync(a => a.Id == id, ct);
+
+        if (existente is null)
+            return null;
+
+        existente.ClienteId = agendamento.ClienteId;
+        existente.DataHoraInicio = agendamento.DataHoraInicio;
+        existente.DataHoraFim = agendamento.DataHoraFim;
+        existente.TipoAtendimento = agendamento.TipoAtendimento;
+        existente.Observacoes = agendamento.Observacoes;
+        existente.Status = agendamento.Status;
+
         await _context.SaveChangesAsync(ct);
+        return existente;
     }
 
-    public async Task RemoverAsync(Agendamento agendamento, CancellationToken ct = default)
+    public async Task<bool> ExcluirAsync(
+        int id,
+        CancellationToken ct = default)
     {
-        _context.Agendamentos.Remove(agendamento);
+        var existente = await _context.Agendamentos
+            .FirstOrDefaultAsync(a => a.Id == id, ct);
+
+        if (existente is null)
+            return false;
+
+        _context.Agendamentos.Remove(existente);
         await _context.SaveChangesAsync(ct);
+        return true;
     }
 }

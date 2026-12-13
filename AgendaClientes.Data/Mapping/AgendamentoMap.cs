@@ -36,5 +36,10 @@ public class AgendamentoConfiguration : IEntityTypeConfiguration<Agendamento>
 
         // Índice para agilizar consultas de agenda por período e status
         builder.HasIndex(a => new { a.DataHoraInicio, a.DataHoraFim, a.Status });
+
+        // Índice único filtrado usando o valor numérico do status cancelado (ex.: 3)
+        builder.HasIndex(a => a.DataHoraInicio)
+          .IsUnique()
+          .HasFilter("[Status] <> 4");
     }
 }

@@ -55,6 +55,10 @@ namespace AgendaClientes.Data.Migrations
 
                     b.HasIndex("ClienteId");
 
+                    b.HasIndex("DataHoraInicio")
+                        .IsUnique()
+                        .HasFilter("[Status] <> 4");
+
                     b.HasIndex("DataHoraInicio", "DataHoraFim", "Status");
 
                     b.ToTable("Agendamentos", (string)null);

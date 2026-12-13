@@ -1,11 +1,12 @@
-﻿using AgendaClientes.Application.Interfaces;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using AgendaClientes.Application.Interfaces;
 using AgendaClientes.Domain.Entities;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AgendaClientes.Api.Controllers;
 
-[Authorize]
 [ApiController]
 [Route("api/agenda-disponibilidade")]
 public sealed class AgendaDisponibilidadeController : ControllerBase
@@ -15,6 +16,36 @@ public sealed class AgendaDisponibilidadeController : ControllerBase
     public AgendaDisponibilidadeController(IAgendaDisponibilidadeService disponibilidadeService)
     {
         _disponibilidadeService = disponibilidadeService;
+    }
+
+    [HttpGet("slots")]
+    public async Task<IActionResult> ObterSlots(
+        [FromQuery] DateTime data,
+        [FromQuery] int duracaoMinutos = 30,
+        [FromQuery] int passoMinutos = 30,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            var dataOnly = DateOnly.FromDateTime(data);
+            var slots = await _disponibilidadeService.ObterHorariosDisponiveisAsync(
+                dataOnly,
+                duracaoMinutos,
+                passoMinutos,
+                ct);
+
+            var resposta = slots.Select(s => new
+            {
+                s.HoraInicio,
+                s.HoraFim
+            });
+
+            return Ok(resposta);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { mensagem = ex.Message });
+        }
     }
 
     [HttpGet("dias-semana")]

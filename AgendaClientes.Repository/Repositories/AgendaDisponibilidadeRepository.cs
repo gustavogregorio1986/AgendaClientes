@@ -1,5 +1,6 @@
 ﻿using System.Linq;
 using AgendaClientes.Domain.Entities;
+using AgendaClientes.Domain.Enum;
 using AgendaClientes.Domain.Interfaces;
 using AgendaClientes.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -83,6 +84,24 @@ public sealed class AgendaDisponibilidadeRepository : IAgendaDisponibilidadeRepo
         await _db.BloqueiosAgendaData.AddAsync(bloqueio, ct);
         await _db.SaveChangesAsync(ct);
         return bloqueio;
+    }
+
+    public async Task<IReadOnlyList<(DateTime Inicio, DateTime Fim)>> ObterIntervalosOcupadosPorDataAsync(
+        DateOnly data,
+        CancellationToken ct = default)
+    {
+        var inicioDia = data.ToDateTime(TimeOnly.MinValue);
+        var fimDia = data.ToDateTime(TimeOnly.MaxValue);
+
+        var itens = await _db.Agendamentos
+            .AsNoTracking()
+            .Where(a => a.Status != StatusAgendamento.Cancelado
+                     && a.DataHoraInicio < fimDia
+                     && a.DataHoraFim > inicioDia)
+            .Select(a => new { a.DataHoraInicio, a.DataHoraFim })
+            .ToListAsync(ct);
+
+        return itens.Select(x => (x.DataHoraInicio, x.DataHoraFim)).ToList();
     }
 
     public async Task RemoverBloqueioAsync(int id, CancellationToken ct = default)

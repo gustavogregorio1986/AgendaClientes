@@ -9,6 +9,12 @@ public interface IAgendaDisponibilidadeService
         DateTime dataHoraFim,
         CancellationToken ct = default);
 
+    Task<IReadOnlyList<(TimeOnly HoraInicio, TimeOnly HoraFim)>> ObterHorariosDisponiveisAsync(
+        DateOnly data,
+        int duracaoMinutos = 30,
+        int intervaloPassoMinutos = 30,
+        CancellationToken ct = default);
+
     Task<IReadOnlyList<ConfiguracaoAgendaDia>> ListarConfiguracoesAsync(
         CancellationToken ct = default);
 

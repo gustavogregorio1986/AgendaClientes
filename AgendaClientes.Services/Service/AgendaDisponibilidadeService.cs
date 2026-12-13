@@ -1,4 +1,7 @@
-﻿using AgendaClientes.Application.Interfaces;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using AgendaClientes.Application.Interfaces;
 using AgendaClientes.Domain.Entities;
 using AgendaClientes.Domain.Interfaces;
 
@@ -36,6 +39,56 @@ public sealed class AgendaDisponibilidadeService : IAgendaDisponibilidadeService
         var regraDia = await _disponibilidadeRepository.ObterPorDiaSemanaAsync(dataHoraInicio.DayOfWeek, ct);
         if (regraDia is null || !regraDia.PermiteIntervalo(horaInicio, horaFim))
             throw new InvalidOperationException("Horário fora do expediente ou dentro do intervalo de almoço.");
+    }
+
+    public async Task<IReadOnlyList<(TimeOnly HoraInicio, TimeOnly HoraFim)>> ObterHorariosDisponiveisAsync(
+        DateOnly data,
+        int duracaoMinutos = 30,
+        int intervaloPassoMinutos = 30,
+        CancellationToken ct = default)
+    {
+        if (duracaoMinutos <= 0 || intervaloPassoMinutos <= 0)
+            throw new InvalidOperationException("Duração e intervalo devem ser maiores que zero.");
+
+        var regraDia = await _disponibilidadeRepository.ObterPorDiaSemanaAsync(data.DayOfWeek, ct);
+        if (regraDia is null || !regraDia.AtendeNoDia)
+            return Array.Empty<(TimeOnly HoraInicio, TimeOnly HoraFim)>();
+
+        var bloqueios = await _disponibilidadeRepository.ObterBloqueiosPorDataAsync(data, ct);
+        var ocupados = await _disponibilidadeRepository.ObterIntervalosOcupadosPorDataAsync(data, ct);
+
+        var slots = new List<(TimeOnly HoraInicio, TimeOnly HoraFim)>();
+        var duracao = TimeSpan.FromMinutes(duracaoMinutos);
+        var passo = TimeSpan.FromMinutes(intervaloPassoMinutos);
+
+        var cursor = regraDia.HoraAbertura;
+        var limite = regraDia.HoraFechamento;
+
+        while (cursor.ToTimeSpan() + duracao <= limite.ToTimeSpan())
+        {
+            var slotInicio = cursor;
+            var slotFim = TimeOnly.FromTimeSpan(cursor.ToTimeSpan() + duracao);
+
+            var slotInicioDt = data.ToDateTime(slotInicio);
+            var slotFimDt = data.ToDateTime(slotFim);
+
+            var bloqueadoPorRegra = bloqueios.Any(b => b.BloqueiaIntervalo(slotInicio, slotFim));
+            var foraOuAlmoco = !regraDia.PermiteIntervalo(slotInicio, slotFim);
+            var ocupadoPorAgendamento = ocupados.Any(o => slotInicioDt < o.Fim && slotFimDt > o.Inicio);
+
+            if (!bloqueadoPorRegra && !foraOuAlmoco && !ocupadoPorAgendamento)
+            {
+                slots.Add((slotInicio, slotFim));
+            }
+
+            var proximoTimeSpan = cursor.ToTimeSpan() + passo;
+            if (proximoTimeSpan >= TimeSpan.FromHours(24))
+                break;
+
+            cursor = TimeOnly.FromTimeSpan(proximoTimeSpan);
+        }
+
+        return slots;
     }
 
     public Task<IReadOnlyList<ConfiguracaoAgendaDia>> ListarConfiguracoesAsync(

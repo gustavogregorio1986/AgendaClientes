@@ -1,9 +1,8 @@
-﻿using AgendaClientes.Domain.Entidades;
-using AgendaClientes.Domain.Enum;
+﻿using AgendaClientes.Domain.Entities;
 using AgendaClientes.Domain.Repositories.Interfaces;
 using AgendaClientes.Domain.Services.Interfaces;
 
-namespace AgendaClientes.Services.Service; // ajuste para o namespace do seu projeto de Service
+namespace AgendaClientes.Services.Service;
 
 public class AgendamentoService : IAgendamentoService
 {
@@ -14,55 +13,40 @@ public class AgendamentoService : IAgendamentoService
         _repository = repository;
     }
 
-    public async Task<IEnumerable<Agendamento>> ListarAsync(
+    // --- Consultas ---
+
+    public Task<IEnumerable<Agendamento>> ListarAsync(
         DateTime? dataInicio,
         DateTime? dataFim,
         CancellationToken ct = default)
-    {
-        return await _repository.ListarAsync(dataInicio, dataFim, ct);
-    }
+        => _repository.ListarAsync(dataInicio, dataFim, ct);
 
-    public async Task<Agendamento?> ObterPorIdAsync(
+    public Task<Agendamento?> ObterPorIdAsync(
         int id,
         CancellationToken ct = default)
-    {
-        return await _repository.ObterPorIdAsync(id, ct);
-    }
+        => _repository.ObterPorIdAsync(id, ct);
 
-    public async Task<bool> CancelarAsync(
-        int id,
+    public Task<bool> ClienteExisteAsync(
+        int clienteId,
         CancellationToken ct = default)
-    {
-        return await _repository.CancelarAsync(id, ct);
-    }
+        => _repository.ClienteExisteAsync(clienteId, ct);
+
+    // --- Comandos ---
 
     public async Task<Agendamento> CriarAsync(
         Agendamento agendamento,
         CancellationToken ct = default)
     {
-        if (agendamento.DataHoraFim <= agendamento.DataHoraInicio)
-            throw new ArgumentException("A data/hora final deve ser maior que a inicial.");
-
-        var clienteExiste = await _repository.ClienteExisteAsync(agendamento.ClienteId, ct);
-        if (!clienteExiste)
-            throw new KeyNotFoundException("Cliente não encontrado.");
-
-        var existeConflito = await _repository.ExisteConflitoHorarioAsync(
+        await ValidarAgendamentoAsync(
+            agendamento.ClienteId,
             agendamento.DataHoraInicio,
             agendamento.DataHoraFim,
             ignorarAgendamentoId: null,
-            ct: ct);
-
-        if (existeConflito)
-            throw new InvalidOperationException("Já existe um agendamento nesse intervalo de horário.");
+            ct);
 
         agendamento.Id = 0;
         agendamento.Cliente = null;
-        agendamento.TipoAtendimento = agendamento.TipoAtendimento.Trim();
-        agendamento.Observacoes = string.IsNullOrWhiteSpace(agendamento.Observacoes)
-            ? null
-            : agendamento.Observacoes.Trim();
-        agendamento.Status = StatusAgendamento.Agendado;
+        NormalizarCampos(agendamento);
 
         return await _repository.CriarAsync(agendamento, ct);
     }
@@ -70,52 +54,88 @@ public class AgendamentoService : IAgendamentoService
     public async Task<Agendamento?> AtualizarAsync(
         int id,
         Agendamento agendamento,
+        string usuarioResponsavel,
         CancellationToken ct = default)
     {
-        if (agendamento.DataHoraFim <= agendamento.DataHoraInicio)
-            throw new ArgumentException("A data/hora final deve ser maior que a inicial.");
-
-        var clienteExiste = await _repository.ClienteExisteAsync(agendamento.ClienteId, ct);
-        if (!clienteExiste)
-            throw new KeyNotFoundException("Cliente não encontrado.");
-
         var existente = await _repository.ObterPorIdAsync(id, ct);
         if (existente is null)
             return null;
 
-        var existeConflito = await _repository.ExisteConflitoHorarioAsync(
+        await ValidarAgendamentoAsync(
+            agendamento.ClienteId,
             agendamento.DataHoraInicio,
             agendamento.DataHoraFim,
             ignorarAgendamentoId: id,
-            ct: ct);
-
-        if (existeConflito)
-            throw new InvalidOperationException("Já existe outro agendamento nesse intervalo de horário.");
+            ct);
 
         existente.ClienteId = agendamento.ClienteId;
         existente.Cliente = null;
         existente.DataHoraInicio = agendamento.DataHoraInicio;
         existente.DataHoraFim = agendamento.DataHoraFim;
-        existente.TipoAtendimento = agendamento.TipoAtendimento.Trim();
-        existente.Observacoes = string.IsNullOrWhiteSpace(agendamento.Observacoes)
-            ? null
-            : agendamento.Observacoes.Trim();
-        existente.Status = agendamento.Status;
+        NormalizarCampos(existente, agendamento.TipoAtendimento, agendamento.Observacoes);
 
-        return await _repository.AtualizarAsync(id, existente, ct);
+        return await _repository.AtualizarAsync(id, existente, usuarioResponsavel, ct);
     }
 
-    public async Task<bool> ExcluirAsync(
+    public Task<bool> ExcluirAsync(
         int id,
         CancellationToken ct = default)
+        => _repository.ExcluirAsync(id, ct);
+
+    // --- Ações de status ---
+
+    public Task<bool> CancelarAsync(
+        int id,
+        string usuarioResponsavel,
+        string? motivo = null,
+        CancellationToken ct = default)
+        => _repository.CancelarAsync(id, usuarioResponsavel, motivo, ct);
+
+    // --- Auxiliares privados ---
+
+    private async Task ValidarAgendamentoAsync(
+        int clienteId,
+        DateTime dataHoraInicio,
+        DateTime dataHoraFim,
+        int? ignorarAgendamentoId,
+        CancellationToken ct)
     {
-        return await _repository.ExcluirAsync(id, ct);
+        if (dataHoraFim <= dataHoraInicio)
+            throw new ArgumentException("A data/hora final deve ser maior que a inicial.");
+
+        var clienteExiste = await _repository.ClienteExisteAsync(clienteId, ct);
+        if (!clienteExiste)
+            throw new KeyNotFoundException("Cliente não encontrado.");
+
+        var existeConflito = await _repository.ExisteConflitoHorarioAsync(
+            dataHoraInicio,
+            dataHoraFim,
+            ignorarAgendamentoId,
+            ct);
+
+        if (existeConflito)
+            throw new InvalidOperationException(
+                ignorarAgendamentoId.HasValue
+                    ? "Já existe outro agendamento nesse intervalo de horário."
+                    : "Já existe um agendamento nesse intervalo de horário.");
     }
 
-    public async Task<bool> ClienteExisteAsync(
-         int clienteId,
-         CancellationToken ct = default)
+    private static void NormalizarCampos(Agendamento agendamento)
     {
-        return await _repository.ClienteExisteAsync(clienteId, ct);
+        agendamento.TipoAtendimento = agendamento.TipoAtendimento?.Trim() ?? string.Empty;
+        agendamento.Observacoes = string.IsNullOrWhiteSpace(agendamento.Observacoes)
+            ? null
+            : agendamento.Observacoes.Trim();
+    }
+
+    private static void NormalizarCampos(
+        Agendamento destino,
+        string tipoAtendimento,
+        string? observacoes)
+    {
+        destino.TipoAtendimento = tipoAtendimento?.Trim() ?? string.Empty;
+        destino.Observacoes = string.IsNullOrWhiteSpace(observacoes)
+            ? null
+            : observacoes.Trim();
     }
 }

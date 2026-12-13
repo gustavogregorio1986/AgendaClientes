@@ -1,4 +1,4 @@
-﻿using AgendaClientes.Domain.Entidades;
+﻿using AgendaClientes.Domain.Entities;
 using AgendaClientes.Domain.Repositories.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -66,12 +66,23 @@ public class AgendamentosController : ControllerBase
     }
 
     [Authorize(Roles = "Admin")]
+    // PATCH: api/agendamentos/5/cancelar
     [HttpPatch("{id:int}/cancelar")]
-    public async Task<IActionResult> Cancelar(int id, CancellationToken ct)
+    public async Task<IActionResult> Cancelar(
+    int id,
+    [FromQuery] string? motivo = null,
+    CancellationToken ct = default)
     {
         try
         {
-            var cancelado = await _agendamentoService.CancelarAsync(id, ct);
+            var usuarioResponsavel = User?.Identity?.Name ?? "sistema";
+
+            var cancelado = await _agendamentoService.CancelarAsync(
+                id,
+                usuarioResponsavel,
+                motivo,
+                ct);
+
             if (!cancelado)
                 return NotFound(new { mensagem = "Agendamento não encontrado." });
 
@@ -84,6 +95,7 @@ public class AgendamentosController : ControllerBase
     }
 
     // PUT: api/agendamentos/5
+    // PUT: api/agendamentos/5
     [HttpPut("{id:int}")]
     public async Task<ActionResult<Agendamento>> Atualizar(
         int id,
@@ -92,7 +104,14 @@ public class AgendamentosController : ControllerBase
     {
         try
         {
-            var atualizado = await _agendamentoService.AtualizarAsync(id, agendamento, ct);
+            var usuarioResponsavel = User?.Identity?.Name ?? "sistema";
+
+            var atualizado = await _agendamentoService.AtualizarAsync(
+                id,
+                agendamento,
+                usuarioResponsavel,
+                ct);
+
             if (atualizado is null)
                 return NotFound("Agendamento não encontrado.");
 

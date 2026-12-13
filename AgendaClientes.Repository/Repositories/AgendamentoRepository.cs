@@ -1,14 +1,14 @@
-﻿using AgendaClientes.Domain.Entidades;
+﻿using AgendaClientes.Domain.Entities;
 using AgendaClientes.Domain.Enum;
 using AgendaClientes.Domain.Repositories.Interfaces;
 using AgendaClientes.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace AgendaClientes.Infrastructure.Repositories; // ajuste para o namespace do seu repositório
+namespace AgendaClientes.Infrastructure.Repositories;
 
 public class AgendamentoRepository : IAgendamentoRepository
 {
-    private readonly AgendaClientesDbContext _context; // ajuste para o nome do seu DbContext
+    private readonly AgendaClientesDbContext _context;
 
     public AgendamentoRepository(AgendaClientesDbContext context)
     {
@@ -83,6 +83,7 @@ public class AgendamentoRepository : IAgendamentoRepository
     public async Task<Agendamento?> AtualizarAsync(
         int id,
         Agendamento agendamento,
+        string usuarioResponsavel,
         CancellationToken ct = default)
     {
         var existente = await _context.Agendamentos
@@ -96,7 +97,11 @@ public class AgendamentoRepository : IAgendamentoRepository
         existente.DataHoraFim = agendamento.DataHoraFim;
         existente.TipoAtendimento = agendamento.TipoAtendimento;
         existente.Observacoes = agendamento.Observacoes;
-        existente.Status = agendamento.Status;
+
+        if (existente.Status != agendamento.Status)
+        {
+            existente.AlterarStatus(agendamento.Status, usuarioResponsavel);
+        }
 
         await _context.SaveChangesAsync(ct);
         return existente;
@@ -118,8 +123,10 @@ public class AgendamentoRepository : IAgendamentoRepository
     }
 
     public async Task<bool> CancelarAsync(
-    int id,
-    CancellationToken ct = default)
+        int id,
+        string usuarioResponsavel,
+        string? motivo = null,
+        CancellationToken ct = default)
     {
         var existente = await _context.Agendamentos
             .FirstOrDefaultAsync(a => a.Id == id, ct);
@@ -127,10 +134,8 @@ public class AgendamentoRepository : IAgendamentoRepository
         if (existente is null)
             return false;
 
-        if (existente.Status == StatusAgendamento.Cancelado)
-            throw new InvalidOperationException("O agendamento já está cancelado.");
+        existente.AlterarStatus(StatusAgendamento.Cancelado, usuarioResponsavel, motivo);
 
-        existente.Status = StatusAgendamento.Cancelado;
         await _context.SaveChangesAsync(ct);
         return true;
     }

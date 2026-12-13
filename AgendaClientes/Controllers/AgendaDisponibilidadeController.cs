@@ -1,15 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using AgendaClientes.Application.Interfaces;
+﻿using AgendaClientes.Application.Interfaces;
 using AgendaClientes.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 
-namespace AgendaClientes.Api.Controllers;
+namespace AgendaClientes.API.Controllers; // ajuste o namespace se for outro
 
 [ApiController]
-[Route("api/agenda-disponibilidade")]
-public sealed class AgendaDisponibilidadeController : ControllerBase
+[Route("api/[controller]")]
+public class AgendaDisponibilidadeController : ControllerBase
 {
     private readonly IAgendaDisponibilidadeService _disponibilidadeService;
 
@@ -18,29 +15,22 @@ public sealed class AgendaDisponibilidadeController : ControllerBase
         _disponibilidadeService = disponibilidadeService;
     }
 
-    [HttpGet("slots")]
-    public async Task<IActionResult> ObterSlots(
-        [FromQuery] DateTime data,
+    [HttpGet("horarios-disponiveis")]
+    public async Task<IActionResult> ObterHorariosDisponiveis(
+        [FromQuery] DateOnly data,
         [FromQuery] int duracaoMinutos = 30,
-        [FromQuery] int passoMinutos = 30,
+        [FromQuery] int intervaloPassoMinutos = 30,
         CancellationToken ct = default)
     {
         try
         {
-            var dataOnly = DateOnly.FromDateTime(data);
-            var slots = await _disponibilidadeService.ObterHorariosDisponiveisAsync(
-                dataOnly,
+            var horarios = await _disponibilidadeService.ObterHorariosDisponiveisAsync(
+                data,
                 duracaoMinutos,
-                passoMinutos,
+                intervaloPassoMinutos,
                 ct);
 
-            var resposta = slots.Select(s => new
-            {
-                s.HoraInicio,
-                s.HoraFim
-            });
-
-            return Ok(resposta);
+            return Ok(horarios);
         }
         catch (InvalidOperationException ex)
         {
@@ -48,18 +38,38 @@ public sealed class AgendaDisponibilidadeController : ControllerBase
         }
     }
 
-    [HttpGet("dias-semana")]
-    public async Task<ActionResult<IReadOnlyList<ConfiguracaoAgendaDia>>> ListarDiasSemana(
-        CancellationToken ct)
+    [HttpPost("validar")]
+    public async Task<IActionResult> ValidarDisponibilidade(
+        [FromQuery] DateTime dataHoraInicio,
+        [FromQuery] DateTime dataHoraFim,
+        CancellationToken ct = default)
     {
-        var itens = await _disponibilidadeService.ListarConfiguracoesAsync(ct);
-        return Ok(itens);
+        try
+        {
+            await _disponibilidadeService.ValidarDisponibilidadeAsync(
+                dataHoraInicio,
+                dataHoraFim,
+                ct);
+
+            return Ok(new { disponivel = true });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { disponivel = false, mensagem = ex.Message });
+        }
     }
 
-    [HttpPut("dias-semana")]
-    public async Task<ActionResult<ConfiguracaoAgendaDia>> SalvarDiaSemana(
+    [HttpGet("configuracoes")]
+    public async Task<IActionResult> ListarConfiguracoes(CancellationToken ct = default)
+    {
+        var configs = await _disponibilidadeService.ListarConfiguracoesAsync(ct);
+        return Ok(configs);
+    }
+
+    [HttpPut("configuracoes")]
+    public async Task<IActionResult> SalvarConfiguracaoDia(
         [FromBody] ConfiguracaoAgendaDia configuracao,
-        CancellationToken ct)
+        CancellationToken ct = default)
     {
         try
         {
@@ -73,22 +83,21 @@ public sealed class AgendaDisponibilidadeController : ControllerBase
     }
 
     [HttpGet("bloqueios")]
-    public async Task<ActionResult<IReadOnlyList<BloqueioAgendaData>>> ListarBloqueios(
-        CancellationToken ct)
+    public async Task<IActionResult> ListarBloqueios(CancellationToken ct = default)
     {
-        var itens = await _disponibilidadeService.ListarBloqueiosAsync(ct);
-        return Ok(itens);
+        var bloqueios = await _disponibilidadeService.ListarBloqueiosAsync(ct);
+        return Ok(bloqueios);
     }
 
     [HttpPost("bloqueios")]
-    public async Task<ActionResult<BloqueioAgendaData>> CriarBloqueio(
+    public async Task<IActionResult> CriarBloqueio(
         [FromBody] BloqueioAgendaData bloqueio,
-        CancellationToken ct)
+        CancellationToken ct = default)
     {
         try
         {
             var criado = await _disponibilidadeService.CriarBloqueioAsync(bloqueio, ct);
-            return CreatedAtAction(nameof(ListarBloqueios), new { id = criado.Id }, criado);
+            return Ok(criado);
         }
         catch (InvalidOperationException ex)
         {
@@ -97,7 +106,7 @@ public sealed class AgendaDisponibilidadeController : ControllerBase
     }
 
     [HttpDelete("bloqueios/{id:int}")]
-    public async Task<IActionResult> RemoverBloqueio(int id, CancellationToken ct)
+    public async Task<IActionResult> RemoverBloqueio(int id, CancellationToken ct = default)
     {
         await _disponibilidadeService.RemoverBloqueioAsync(id, ct);
         return NoContent();

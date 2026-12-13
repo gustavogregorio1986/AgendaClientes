@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using AgendaClientes.Domain.Entities;
+﻿using AgendaClientes.Domain.Entities;
 using AgendaClientes.Domain.Enum;
 using AgendaClientes.Domain.Interfaces;
 using AgendaClientes.Infrastructure.Data;
@@ -7,20 +6,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AgendaClientes.Infrastructure.Repositories;
 
-public sealed class AgendaDisponibilidadeRepository : IAgendaDisponibilidadeRepository
+public class AgendaDisponibilidadeRepository : IAgendaDisponibilidadeRepository
 {
-    private readonly AgendaClientesDbContext _db;
+    private readonly AgendaClientesDbContext _context;
 
-    public AgendaDisponibilidadeRepository(AgendaClientesDbContext db)
+    public AgendaDisponibilidadeRepository(AgendaClientesDbContext context)
     {
-        _db = db;
+        _context = context;
     }
 
     public Task<ConfiguracaoAgendaDia?> ObterPorDiaSemanaAsync(
         DayOfWeek diaSemana,
         CancellationToken ct = default)
     {
-        return _db.ConfiguracoesAgendaDia
+        return _context.ConfiguracoesAgendaDia
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.DiaSemana == diaSemana, ct);
     }
@@ -28,23 +27,43 @@ public sealed class AgendaDisponibilidadeRepository : IAgendaDisponibilidadeRepo
     public async Task<IReadOnlyList<ConfiguracaoAgendaDia>> ListarConfiguracoesAsync(
         CancellationToken ct = default)
     {
-        return await _db.ConfiguracoesAgendaDia
+        return await _context.ConfiguracoesAgendaDia
             .AsNoTracking()
             .OrderBy(x => x.DiaSemana)
             .ToListAsync(ct);
+    }
+
+    public async Task<List<(DateTime Inicio, DateTime Fim)>> ObterIntervalosOcupadosPorDataAsync(
+    DateOnly data,
+    CancellationToken ct = default)
+    {
+        var inicioDia = data.ToDateTime(TimeOnly.MinValue);
+        var proximoDia = data.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
+        var itens = await _context.Agendamentos
+            .AsNoTracking()
+            .Where(a => a.Status != StatusAgendamento.Cancelado
+                && a.DataHoraInicio < proximoDia
+                && a.DataHoraFim > inicioDia)
+            .Select(a => new { a.DataHoraInicio, a.DataHoraFim })
+            .ToListAsync(ct);
+
+        return itens
+            .Select(x => (x.DataHoraInicio, x.DataHoraFim))
+            .ToList();
     }
 
     public async Task<ConfiguracaoAgendaDia> SalvarConfiguracaoDiaAsync(
         ConfiguracaoAgendaDia configuracao,
         CancellationToken ct = default)
     {
-        var existente = await _db.ConfiguracoesAgendaDia
+        var existente = await _context.ConfiguracoesAgendaDia
             .FirstOrDefaultAsync(x => x.DiaSemana == configuracao.DiaSemana, ct);
 
         if (existente is null)
         {
-            await _db.ConfiguracoesAgendaDia.AddAsync(configuracao, ct);
-            await _db.SaveChangesAsync(ct);
+            await _context.ConfiguracoesAgendaDia.AddAsync(configuracao, ct);
+            await _context.SaveChangesAsync(ct);
             return configuracao;
         }
 
@@ -54,7 +73,7 @@ public sealed class AgendaDisponibilidadeRepository : IAgendaDisponibilidadeRepo
         existente.InicioAlmoco = configuracao.InicioAlmoco;
         existente.FimAlmoco = configuracao.FimAlmoco;
 
-        await _db.SaveChangesAsync(ct);
+        await _context.SaveChangesAsync(ct);
         return existente;
     }
 
@@ -62,7 +81,7 @@ public sealed class AgendaDisponibilidadeRepository : IAgendaDisponibilidadeRepo
         DateOnly data,
         CancellationToken ct = default)
     {
-        return await _db.BloqueiosAgendaData
+        return await _context.BloqueiosAgendaData
             .AsNoTracking()
             .Where(x => x.Data == data)
             .ToListAsync(ct);
@@ -71,7 +90,7 @@ public sealed class AgendaDisponibilidadeRepository : IAgendaDisponibilidadeRepo
     public async Task<IReadOnlyList<BloqueioAgendaData>> ListarBloqueiosAsync(
         CancellationToken ct = default)
     {
-        return await _db.BloqueiosAgendaData
+        return await _context.BloqueiosAgendaData
             .AsNoTracking()
             .OrderBy(x => x.Data)
             .ToListAsync(ct);
@@ -81,37 +100,27 @@ public sealed class AgendaDisponibilidadeRepository : IAgendaDisponibilidadeRepo
         BloqueioAgendaData bloqueio,
         CancellationToken ct = default)
     {
-        await _db.BloqueiosAgendaData.AddAsync(bloqueio, ct);
-        await _db.SaveChangesAsync(ct);
+        await _context.BloqueiosAgendaData.AddAsync(bloqueio, ct);
+        await _context.SaveChangesAsync(ct);
         return bloqueio;
     }
 
-    public async Task<IReadOnlyList<(DateTime Inicio, DateTime Fim)>> ObterIntervalosOcupadosPorDataAsync(
-        DateOnly data,
-        CancellationToken ct = default)
+    public async Task<List<Agendamento>> ObterAgendamentosAtivosAsync(CancellationToken ct = default)
     {
-        var inicioDia = data.ToDateTime(TimeOnly.MinValue);
-        var fimDia = data.ToDateTime(TimeOnly.MaxValue);
-
-        var itens = await _db.Agendamentos
+        return await _context.Agendamentos
             .AsNoTracking()
-            .Where(a => a.Status != StatusAgendamento.Cancelado
-                     && a.DataHoraInicio < fimDia
-                     && a.DataHoraFim > inicioDia)
-            .Select(a => new { a.DataHoraInicio, a.DataHoraFim })
+            .Where(a => a.Status != StatusAgendamento.Cancelado)
             .ToListAsync(ct);
-
-        return itens.Select(x => (x.DataHoraInicio, x.DataHoraFim)).ToList();
     }
 
     public async Task RemoverBloqueioAsync(int id, CancellationToken ct = default)
     {
-        var bloqueio = await _db.BloqueiosAgendaData
+        var bloqueio = await _context.BloqueiosAgendaData
             .FirstOrDefaultAsync(x => x.Id == id, ct);
 
         if (bloqueio is null) return;
 
-        _db.BloqueiosAgendaData.Remove(bloqueio);
-        await _db.SaveChangesAsync(ct);
+        _context.BloqueiosAgendaData.Remove(bloqueio);
+        await _context.SaveChangesAsync(ct);
     }
 }

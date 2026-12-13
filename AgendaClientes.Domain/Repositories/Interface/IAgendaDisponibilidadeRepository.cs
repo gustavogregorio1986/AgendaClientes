@@ -26,8 +26,11 @@ public interface IAgendaDisponibilidadeRepository
         BloqueioAgendaData bloqueio,
         CancellationToken ct = default);
 
-    Task<IReadOnlyList<(DateTime Inicio, DateTime Fim)>> ObterIntervalosOcupadosPorDataAsync(
-        DateOnly data,
+    Task<List<(DateTime Inicio, DateTime Fim)>> ObterIntervalosOcupadosPorDataAsync(
+    DateOnly data,
+    CancellationToken ct = default);
+
+    Task<List<Agendamento>> ObterAgendamentosAtivosAsync(
         CancellationToken ct = default);
 
     Task RemoverBloqueioAsync(

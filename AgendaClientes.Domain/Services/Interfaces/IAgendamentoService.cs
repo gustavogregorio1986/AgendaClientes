@@ -1,4 +1,4 @@
-﻿using AgendaClientes.Domain.Entidades;
+﻿using AgendaClientes.Domain.Entities;
 
 namespace AgendaClientes.Domain.Services.Interfaces;
 
@@ -9,16 +9,12 @@ public interface IAgendamentoService
         DateTime? dataFim,
         CancellationToken ct = default);
 
-    Task<bool> CancelarAsync(
-    int id,
-    CancellationToken ct = default);
+    Task<Agendamento?> ObterPorIdAsync(
+        int id,
+        CancellationToken ct = default);
 
     Task<bool> ClienteExisteAsync(
         int clienteId,
-        CancellationToken ct = default);
-
-    Task<Agendamento?> ObterPorIdAsync(
-        int id,
         CancellationToken ct = default);
 
     Task<Agendamento> CriarAsync(
@@ -28,11 +24,16 @@ public interface IAgendamentoService
     Task<Agendamento?> AtualizarAsync(
         int id,
         Agendamento agendamento,
+        string usuarioResponsavel,
         CancellationToken ct = default);
-
-    
 
     Task<bool> ExcluirAsync(
         int id,
+        CancellationToken ct = default);
+
+    Task<bool> CancelarAsync(
+        int id,
+        string usuarioResponsavel,
+        string? motivo = null,
         CancellationToken ct = default);
 }

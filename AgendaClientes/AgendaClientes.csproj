@@ -7,7 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="Dockerfile" />
   </ItemGroup>
 
   <ItemGroup>
@@ -24,7 +23,7 @@
     </PackageReference>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
   </ItemGroup>
-
+	
   <ItemGroup>
     <ProjectReference Include="..\AgendaClientes.Data\AgendaClientes.Data.csproj" />
     <ProjectReference Include="..\AgendaClientes.Domain\AgendaClientes.Domain.csproj" />

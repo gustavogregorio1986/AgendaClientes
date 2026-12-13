@@ -302,6 +302,76 @@ namespace AgendaClientes.Data.Migrations
                     b.ToTable("Telefones", (string)null);
                 });
 
+            modelBuilder.Entity("AgendaClientes.Domain.Entities.BloqueioAgendaData", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+
+                    b.Property<DateTime>("Data")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("DiaInteiro")
+                        .HasColumnType("bit");
+
+                    b.Property<TimeSpan?>("HoraFim")
+                        .HasColumnType("time");
+
+                    b.Property<TimeSpan?>("HoraInicio")
+                        .HasColumnType("time");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Data");
+
+                    b.ToTable("BloqueiosAgendaData", (string)null);
+                });
+
+            modelBuilder.Entity("AgendaClientes.Domain.Entities.ConfiguracaoAgendaDia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+
+                    b.Property<bool>("AtendeNoDia")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("DiaSemana")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<TimeSpan?>("FimAlmoco")
+                        .HasColumnType("time");
+
+                    b.Property<TimeSpan>("HoraAbertura")
+                        .HasColumnType("time");
+
+                    b.Property<TimeSpan>("HoraFechamento")
+                        .HasColumnType("time");
+
+                    b.Property<TimeSpan?>("InicioAlmoco")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiaSemana")
+                        .IsUnique();
+
+                    b.ToTable("ConfiguracoesAgendaDia", (string)null);
+
+                    b.HasCheckConstraint("CK_ConfiguracoesAgendaDia_AlmocoValido", "([InicioAlmoco] IS NULL AND [FimAlmoco] IS NULL) OR ([InicioAlmoco] IS NOT NULL AND [FimAlmoco] IS NOT NULL AND [FimAlmoco] > [InicioAlmoco])");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")

@@ -1,11 +1,12 @@
-﻿using System.Diagnostics;
-using System.Security.Claims;
-using System.Text.Json;
-using AgendaClientes.Domain.Entidades;
+﻿using AgendaClientes.Domain.Entidades;
+using AgendaClientes.Domain.Entities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using System.Diagnostics;
+using System.Security.Claims;
+using System.Text.Json;
 
 namespace AgendaClientes.Infrastructure.Data;
 
@@ -26,6 +27,9 @@ public class AgendaClientesDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Telefone> Telefones => Set<Telefone>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
+
+    public DbSet<ConfiguracaoAgendaDia> ConfiguracoesAgendaDia => Set<ConfiguracaoAgendaDia>();
+    public DbSet<BloqueioAgendaData> BloqueiosAgendaData => Set<BloqueioAgendaData>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

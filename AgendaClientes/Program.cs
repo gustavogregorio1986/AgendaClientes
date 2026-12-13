@@ -17,6 +17,8 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+const string FrontPolicy = "AllowFrontend";
+
 // Add services to the container.
 
 builder.Services.AddControllers();
@@ -33,6 +35,17 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
     });
 
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(name: FrontPolicy, policy =>
+    {
+        policy.WithOrigins("http://localhost:4200") // ajuste para a URL do seu front
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+        // .AllowCredentials(); // use apenas se enviar cookies ou credenciais específicas
+    });
+});
 //repository
 builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
 builder.Services.AddScoped<IEnderecoRepository, EnderecoRepository>();
@@ -102,7 +115,7 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
-
+app.UseCors(FrontPolicy);
 
 app.MapControllers();
 

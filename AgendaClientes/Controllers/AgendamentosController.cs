@@ -143,4 +143,20 @@ public class AgendamentosController : ControllerBase
 
         return NoContent();
     }
+
+    [HttpGet("visao")]
+    public async Task<ActionResult<IReadOnlyList<Agendamento>>> ObterVisao(
+    [FromQuery] string modo = "dia",
+    [FromQuery] DateOnly? data = null,
+    [FromQuery] string? busca = null,
+    CancellationToken cancellationToken = default)
+    {
+        var resultado = await _agendamentoService.ObterItensVisaoAsync(
+            modo,
+            data,
+            busca,
+            cancellationToken);
+
+        return Ok(resultado);
+    }
 }

@@ -17,4 +17,7 @@
   <Folder Name="/Solution Items/">
     <File Path="Dockerfile.editorconfig" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="AgendaClientes.Tests/AgendaClientes.Tests.csproj" Id="e8023034-f919-4392-b95d-dc45562a6b20" />
+  </Folder>
 </Solution>

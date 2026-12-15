@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Moq" Version="4.21.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AgendaClientes.Data\AgendaClientes.Data.csproj" />
     <ProjectReference Include="..\AgendaClientes.Domain\AgendaClientes.Domain.csproj" />
   </ItemGroup>

@@ -31,6 +31,38 @@ public class AgendamentoService : IAgendamentoService
         CancellationToken ct = default)
         => _repository.ClienteExisteAsync(clienteId, ct);
 
+    public async Task<IReadOnlyList<Agendamento>> ObterVisaoAsync(
+        string modo,
+        DateOnly? data,
+        string? busca,
+        CancellationToken cancellationToken = default)
+    {
+        var dataBase = data ?? DateOnly.FromDateTime(DateTime.Today);
+        var modoNormalizado = modo?.Trim().ToLowerInvariant() == "semana" ? "semana" : "dia";
+
+        DateTime inicioPeriodo;
+        DateTime fimPeriodo;
+
+        if (modoNormalizado == "semana")
+        {
+            int diasDesdeSegunda = ((int)dataBase.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
+            var inicioSemana = dataBase.AddDays(-diasDesdeSegunda);
+            inicioPeriodo = inicioSemana.ToDateTime(TimeOnly.MinValue);
+            fimPeriodo = inicioSemana.AddDays(7).ToDateTime(TimeOnly.MinValue);
+        }
+        else
+        {
+            inicioPeriodo = dataBase.ToDateTime(TimeOnly.MinValue);
+            fimPeriodo = dataBase.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        }
+
+        return await _repository.ObterItensVisaoAsync(
+    inicioPeriodo,
+    fimPeriodo,
+    busca,
+    cancellationToken);
+    }
+
     // --- Comandos ---
 
     public async Task<Agendamento> CriarAsync(

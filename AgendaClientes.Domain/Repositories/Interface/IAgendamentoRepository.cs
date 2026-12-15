@@ -9,6 +9,12 @@ public interface IAgendamentoRepository
         DateTime? dataFim,
         CancellationToken ct = default);
 
+    Task<IReadOnlyList<Agendamento>> ObterItensVisaoAsync(
+        DateTime dataInicio,
+        DateTime dataFim,
+        string? busca,
+        CancellationToken cancellationToken = default);
+
     Task<Agendamento?> ObterPorIdAsync(
         int id,
         CancellationToken ct = default);
@@ -20,7 +26,7 @@ public interface IAgendamentoRepository
     Task<bool> ExisteConflitoHorarioAsync(
         DateTime dataHoraInicio,
         DateTime dataHoraFim,
-        int? ignorarAgendamentoId = null,
+        int? ignorarAgendamentoId,
         CancellationToken ct = default);
 
     Task<Agendamento> CriarAsync(
@@ -28,10 +34,10 @@ public interface IAgendamentoRepository
         CancellationToken ct = default);
 
     Task<Agendamento?> AtualizarAsync(
-    int id,
-    Agendamento agendamento,
-    string usuarioResponsavel,
-    CancellationToken ct = default);
+        int id,
+        Agendamento agendamento,
+        string usuarioResponsavel,
+        CancellationToken ct = default);
 
     Task<bool> ExcluirAsync(
         int id,

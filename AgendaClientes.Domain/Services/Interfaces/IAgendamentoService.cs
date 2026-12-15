@@ -9,6 +9,12 @@ public interface IAgendamentoService
         DateTime? dataFim,
         CancellationToken ct = default);
 
+    Task<IReadOnlyList<Agendamento>> ObterVisaoAsync(
+        string modo,
+        DateOnly? data,
+        string? busca,
+        CancellationToken cancellationToken = default);
+
     Task<Agendamento?> ObterPorIdAsync(
         int id,
         CancellationToken ct = default);

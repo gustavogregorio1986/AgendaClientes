@@ -1,3 +1,4 @@
+using AgendaClientes.API.Configuration;
 using AgendaClientes.API.Data;
 using AgendaClientes.Application.Services;
 using AgendaClientes.Domain.Entidades;
@@ -9,6 +10,7 @@ using AgendaClientes.Infrastructure.Repositories;
 using AgendaClientes.Repository;
 using AgendaClientes.Repository.Repositories;
 using AgendaClientes.Service;
+using AgendaClientes.Service.Gemini;
 using AgendaClientes.Services.Service;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -60,6 +62,10 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ViaCepService, ViaCepService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
+builder.Services.AddScoped<IGeminiService, GeminiService>();
+
+builder.Services.Configure<GeminiOptions>(
+    builder.Configuration.GetSection("Gemini"));
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {

@@ -32,8 +32,6 @@ public sealed class GeminiService : IGeminiService
         if (string.IsNullOrWhiteSpace(_options.ApiKey))
             throw new InvalidOperationException("Gemini:ApiKey não está configurada.");
 
-        var url = $"https://generativelanguage.googleapis.com/v1beta/models/{_options.Model}:generateContent?key={Uri.EscapeDataString(_options.ApiKey)}";
-
         var payload = new GeminiGenerateRequest
         {
             Contents = new List<GeminiContent>
@@ -48,10 +46,23 @@ public sealed class GeminiService : IGeminiService
             }
         };
 
-        using var response = await _httpClient.PostAsJsonAsync(url, payload, JsonOptions, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        var url = $"https://generativelanguage.googleapis.com/v1beta/models/{_options.Model}:generateContent";
 
-        var result = await response.Content.ReadFromJsonAsync<GeminiGenerateResponse>(JsonOptions, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = JsonContent.Create(payload, options: JsonOptions)
+        };
+        request.Headers.Add("x-goog-api-key", _options.ApiKey.Trim());
+
+        using var response = await _httpClient.SendAsync(request, cancellationToken);
+        var corpoResposta = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException($"Erro {(int)response.StatusCode} do Gemini: {corpoResposta}");
+        }
+
+        var result = JsonSerializer.Deserialize<GeminiGenerateResponse>(corpoResposta, JsonOptions);
         var texto = result?.Candidates?
             .FirstOrDefault()?
             .Content?

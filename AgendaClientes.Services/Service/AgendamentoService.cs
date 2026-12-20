@@ -1,4 +1,5 @@
 ﻿using AgendaClientes.Domain.Entities;
+using AgendaClientes.Domain.Messaging; // onde você criou IAgendaEventProducer
 using AgendaClientes.Domain.Repositories.Interfaces;
 using AgendaClientes.Domain.Services.Interfaces;
 
@@ -7,10 +8,14 @@ namespace AgendaClientes.Services.Service;
 public class AgendamentoService : IAgendamentoService
 {
     private readonly IAgendamentoRepository _repository;
+    private readonly IAgendaEventProducer? _eventProducer;
 
-    public AgendamentoService(IAgendamentoRepository repository)
+    public AgendamentoService(
+        IAgendamentoRepository repository,
+        IAgendaEventProducer? eventProducer = null)
     {
         _repository = repository;
+        _eventProducer = eventProducer;
     }
 
     // --- Consultas ---
@@ -57,10 +62,10 @@ public class AgendamentoService : IAgendamentoService
         }
 
         return await _repository.ObterItensVisaoAsync(
-    inicioPeriodo,
-    fimPeriodo,
-    busca,
-    cancellationToken);
+            inicioPeriodo,
+            fimPeriodo,
+            busca,
+            cancellationToken);
     }
 
     // --- Comandos ---
@@ -80,7 +85,24 @@ public class AgendamentoService : IAgendamentoService
         agendamento.Cliente = null;
         NormalizarCampos(agendamento);
 
-        return await _repository.CriarAsync(agendamento, ct);
+        var criado = await _repository.CriarAsync(agendamento, ct);
+
+        await PublicarEventoSeguroAsync(
+            new
+            {
+                EventId = Guid.NewGuid(),
+                EventType = "AgendamentoCriado",
+                AgendamentoId = criado.Id,
+                ClienteId = criado.ClienteId,
+                DataHoraInicio = criado.DataHoraInicio,
+                DataHoraFim = criado.DataHoraFim,
+                TipoAtendimento = criado.TipoAtendimento,
+                OccurredAtUtc = DateTime.UtcNow
+            },
+            criado.Id.ToString(),
+            ct);
+
+        return criado;
     }
 
     public async Task<Agendamento?> AtualizarAsync(
@@ -106,7 +128,27 @@ public class AgendamentoService : IAgendamentoService
         existente.DataHoraFim = agendamento.DataHoraFim;
         NormalizarCampos(existente, agendamento.TipoAtendimento, agendamento.Observacoes);
 
-        return await _repository.AtualizarAsync(id, existente, usuarioResponsavel, ct);
+        var atualizado = await _repository.AtualizarAsync(id, existente, usuarioResponsavel, ct);
+
+        if (atualizado is not null)
+        {
+            await PublicarEventoSeguroAsync(
+                new
+                {
+                    EventId = Guid.NewGuid(),
+                    EventType = "AgendamentoAtualizado",
+                    AgendamentoId = atualizado.Id,
+                    ClienteId = atualizado.ClienteId,
+                    DataHoraInicio = atualizado.DataHoraInicio,
+                    DataHoraFim = atualizado.DataHoraFim,
+                    UsuarioResponsavel = usuarioResponsavel,
+                    OccurredAtUtc = DateTime.UtcNow
+                },
+                atualizado.Id.ToString(),
+                ct);
+        }
+
+        return atualizado;
     }
 
     public Task<bool> ExcluirAsync(
@@ -116,14 +158,53 @@ public class AgendamentoService : IAgendamentoService
 
     // --- Ações de status ---
 
-    public Task<bool> CancelarAsync(
+    public async Task<bool> CancelarAsync(
         int id,
         string usuarioResponsavel,
         string? motivo = null,
         CancellationToken ct = default)
-        => _repository.CancelarAsync(id, usuarioResponsavel, motivo, ct);
+    {
+        var cancelado = await _repository.CancelarAsync(id, usuarioResponsavel, motivo, ct);
+
+        if (cancelado)
+        {
+            await PublicarEventoSeguroAsync(
+                new
+                {
+                    EventId = Guid.NewGuid(),
+                    EventType = "AgendamentoCancelado",
+                    AgendamentoId = id,
+                    UsuarioResponsavel = usuarioResponsavel,
+                    Motivo = motivo,
+                    OccurredAtUtc = DateTime.UtcNow
+                },
+                id.ToString(),
+                ct);
+        }
+
+        return cancelado;
+    }
 
     // --- Auxiliares privados ---
+
+    private async Task PublicarEventoSeguroAsync(
+        object payload,
+        string agendamentoId,
+        CancellationToken ct)
+    {
+        if (_eventProducer is null)
+            return;
+
+        try
+        {
+            await _eventProducer.PublishAgendamentoCriadoAsync(payload, agendamentoId, ct);
+        }
+        catch
+        {
+            // Opcional: injetar ILogger<AgendamentoService> para registrar falha de publicação
+            // sem abortar a operação já persistida no SQL Server.
+        }
+    }
 
     private async Task ValidarAgendamentoAsync(
         int clienteId,

@@ -17,6 +17,9 @@ using Microsoft.EntityFrameworkCore;
 using Service;
 using System.Text.Json.Serialization;
 
+
+
+
 var builder = WebApplication.CreateBuilder(args);
 
 const string FrontPolicy = "AllowFrontend";
@@ -28,8 +31,13 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' não configurada.");
+
 builder.Services.AddDbContext<AgendaClientesDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(connectionString));
+
+
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -108,7 +116,12 @@ builder.Services.AddHttpClient("ViaCep", client =>
 
 var app = builder.Build();
 
-await IdentitySeed.SeedRolesAndAdminAsync(app.Services);
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AgendaClientesDbContext>();
+    await db.Database.EnsureCreatedAsync();
+    await IdentitySeed.SeedRolesAndAdminAsync(scope.ServiceProvider);
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

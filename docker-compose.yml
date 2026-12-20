@@ -1,0 +1,35 @@
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: agendaclientes-mssql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "AgendaDev#2026!"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+
+  kafka:
+    image: apache/kafka:latest
+    container_name: agendaclientes-kafka
+    ports:
+      - "9092:9092"
+
+  api:
+    container_name: agendaclientes-api
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "7140:80"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Kafka__BootstrapServers: "kafka:9092"
+      ConnectionStrings__DefaultConnection: "Server=mssql,1433;Database=DBAgendaClientes;User Id=sa;Password=AgendaDev#2026!;TrustServerCertificate=True;Encrypt=False;"
+    depends_on:
+      - kafka
+      - mssql
+
+volumes:
+  mssql_data:

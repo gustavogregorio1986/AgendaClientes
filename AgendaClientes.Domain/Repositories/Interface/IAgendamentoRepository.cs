@@ -1,4 +1,5 @@
-﻿using AgendaClientes.Domain.Entities;
+﻿using AgendaClientes.Domain.Calendario;
+using AgendaClientes.Domain.Entities;
 
 namespace AgendaClientes.Domain.Repositories.Interfaces;
 
@@ -9,11 +10,21 @@ public interface IAgendamentoRepository
         DateTime? dataFim,
         CancellationToken ct = default);
 
+    Task<IReadOnlyList<Agendamento>> ObterPorMesAsync(
+        DateTime inicio,
+        DateTime fim,
+        CancellationToken ct = default);
+
     Task<IReadOnlyList<Agendamento>> ObterItensVisaoAsync(
         DateTime dataInicio,
         DateTime dataFim,
         string? busca,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ExpedienteConfig>> ObterEventosPorPeriodoAsync(
+        DateTime inicio,
+        DateTime fim,
+        CancellationToken ct = default);
 
     Task<Agendamento?> ObterPorIdAsync(
         int id,
@@ -28,6 +39,7 @@ public interface IAgendamentoRepository
         DateTime dataHoraFim,
         int? ignorarAgendamentoId,
         CancellationToken ct = default);
+     
 
     Task<Agendamento> CriarAsync(
         Agendamento agendamento,

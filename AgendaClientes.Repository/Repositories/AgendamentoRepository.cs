@@ -1,4 +1,5 @@
-﻿using AgendaClientes.Domain.Entities;
+﻿using AgendaClientes.Domain.Calendario;
+using AgendaClientes.Domain.Entities;
 using AgendaClientes.Domain.Repositories.Interfaces;
 using AgendaClientes.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -143,5 +144,35 @@ public class AgendamentoRepository : IAgendamentoRepository
         // Se a entidade Agendamento tiver status/observações, atualize aqui antes de salvar
         await _context.SaveChangesAsync(ct);
         return true;
+    }
+
+    public async Task<IReadOnlyList<ExpedienteConfig>> ObterEventosPorPeriodoAsync(
+        DateTime inicio,
+        DateTime fim,
+        CancellationToken ct = default)
+    {
+        // Se ainda não existe tabela de expediente no DbAgendaClientesContext,
+        // devolva a configuração padrão por dia do período (ou ajuste o nome do método).
+        var dias = (fim.Date - inicio.Date).Days + 1;
+        if (dias <= 0)
+            return Array.Empty<ExpedienteConfig>();
+
+        var padrao = ExpedienteConfig.Padrao;
+
+        return Enumerable.Range(0, dias)
+            .Select(_ => new ExpedienteConfig(padrao.Inicio, padrao.Fim, padrao.CapacidadeDiaria))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<Agendamento>> ObterPorMesAsync(
+         DateTime inicio,
+         DateTime fim,
+         CancellationToken ct = default)
+    {
+        return await _context.Agendamentos
+            .AsNoTracking()
+            .Where(a => a.DataHoraInicio >= inicio && a.DataHoraInicio < fim)
+            .OrderBy(a => a.DataHoraInicio)
+            .ToListAsync(ct);
     }
 }

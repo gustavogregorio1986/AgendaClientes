@@ -1,4 +1,5 @@
-﻿using AgendaClientes.Domain.Entities;
+﻿using AgendaClientes.Domain.Calendario;
+using AgendaClientes.Domain.Entities;
 
 namespace AgendaClientes.Domain.Services.Interfaces;
 
@@ -14,6 +15,11 @@ public interface IAgendamentoService
         DateOnly? data,
         string? busca,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Agendamento>> ObterPorMesAsync(
+        int ano,
+        int mes,
+        CancellationToken ct = default);
 
     Task<Agendamento?> ObterPorIdAsync(
         int id,

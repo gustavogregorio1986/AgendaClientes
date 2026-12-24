@@ -1,4 +1,5 @@
-﻿using AgendaClientes.Domain.Entities;
+﻿using AgendaClientes.Domain.Calendario;
+using AgendaClientes.Domain.Entities;
 using AgendaClientes.Domain.Messaging; // onde você criou IAgendaEventProducer
 using AgendaClientes.Domain.Repositories.Interfaces;
 using AgendaClientes.Domain.Services.Interfaces;
@@ -251,4 +252,20 @@ public class AgendamentoService : IAgendamentoService
             ? null
             : observacoes.Trim();
     }
+
+    public async Task<IReadOnlyList<Agendamento>> ObterPorMesAsync(
+    int ano,
+    int mes,
+    CancellationToken ct = default)
+    {
+        if (mes is < 1 or > 12)
+            throw new ArgumentOutOfRangeException(nameof(mes), "O mês deve estar entre 1 e 12.");
+
+        var inicio = new DateTime(ano, mes, 1);
+        var fim = inicio.AddMonths(1);
+
+        return await _repository.ObterPorMesAsync(inicio, fim, ct);
+    }
+
+
 }

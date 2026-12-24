@@ -1,4 +1,5 @@
-﻿using AgendaClientes.Domain.Entities;
+﻿using AgendaClientes.Domain.Calendario;
+using AgendaClientes.Domain.Entities;
 using AgendaClientes.Domain.Repositories.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -26,6 +27,28 @@ public class AgendamentosController : ControllerBase
     {
         var itens = await _agendamentoService.ListarAsync(dataInicio, dataFim, ct);
         return Ok(itens);
+    }
+
+    [HttpGet("mes")]
+    [ProducesResponseType(typeof(IReadOnlyList<Agendamento>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IReadOnlyList<Agendamento>>> ObterPorMes(
+         [FromQuery] int ano,
+         [FromQuery] int mes,
+         CancellationToken ct = default)
+    {
+        try
+        {
+            var inicio = new DateTime(ano, mes, 1);
+            var fim = inicio.AddMonths(1);
+
+            var itens = await _agendamentoService.ObterPorMesAsync(inicio, fim, ct);
+            return Ok(itens);
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     // GET: api/agendamentos/5

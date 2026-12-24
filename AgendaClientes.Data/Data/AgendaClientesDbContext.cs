@@ -1,5 +1,7 @@
 ﻿using AgendaClientes.Domain.Entidades;
 using AgendaClientes.Domain.Entities;
+using AgendaClientes.Domain.Eventos;
+using AgendaClientes.Infrastructure.Persistence.Configurations;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +28,7 @@ public class AgendaClientesDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Endereco> Enderecos => Set<Endereco>();
     public DbSet<Telefone> Telefones => Set<Telefone>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<EventoAgendaProcessado> EventosAgendaProcessados => Set<EventoAgendaProcessado>();
     public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
 
     public DbSet<ConfiguracaoAgendaDia> ConfiguracoesAgendaDia => Set<ConfiguracaoAgendaDia>();

@@ -17,52 +17,10 @@ namespace AgendaClientes.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "6.0.13")
+                .HasAnnotation("ProductVersion", "6.0.36")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder, 1L, 1);
-
-            modelBuilder.Entity("AgendaClientes.Domain.Entidades.Agendamento", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
-
-                    b.Property<int>("ClienteId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("DataHoraFim")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("DataHoraInicio")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Observacoes")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
-
-                    b.Property<string>("TipoAtendimento")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ClienteId");
-
-                    b.HasIndex("DataHoraInicio")
-                        .IsUnique()
-                        .HasFilter("[Status] <> 4");
-
-                    b.HasIndex("DataHoraInicio", "DataHoraFim", "Status");
-
-                    b.ToTable("Agendamentos", (string)null);
-                });
 
             modelBuilder.Entity("AgendaClientes.Domain.Entidades.ApplicationUser", b =>
                 {
@@ -306,6 +264,42 @@ namespace AgendaClientes.Data.Migrations
                     b.ToTable("Telefones", (string)null);
                 });
 
+            modelBuilder.Entity("AgendaClientes.Domain.Entities.Agendamento", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+
+                    b.Property<int>("ClienteId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DataHoraFim")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DataHoraInicio")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Observacoes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TipoAtendimento")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.ToTable("Agendamentos", (string)null);
+                });
+
             modelBuilder.Entity("AgendaClientes.Domain.Entities.BloqueioAgendaData", b =>
                 {
                     b.Property<int>("Id")
@@ -374,6 +368,42 @@ namespace AgendaClientes.Data.Migrations
                     b.ToTable("ConfiguracoesAgendaDia", (string)null);
 
                     b.HasCheckConstraint("CK_ConfiguracoesAgendaDia_AlmocoValido", "([InicioAlmoco] IS NULL AND [FimAlmoco] IS NULL) OR ([InicioAlmoco] IS NOT NULL AND [FimAlmoco] IS NOT NULL AND [FimAlmoco] > [InicioAlmoco])");
+                });
+
+            modelBuilder.Entity("AgendaClientes.Domain.Eventos.EventoAgendaProcessado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AgendamentoId")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("EventoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("MotivoCancelamento")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("OcorridoEmUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ProcessadoEmUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TipoEvento")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AgendamentoId")
+                        .HasDatabaseName("IX_EventosAgendaProcessados_AgendamentoId");
+
+                    b.HasIndex("EventoId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_EventosAgendaProcessados_EventoId");
+
+                    b.ToTable("EventosAgendaProcessados", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -509,17 +539,6 @@ namespace AgendaClientes.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("AgendaClientes.Domain.Entidades.Agendamento", b =>
-                {
-                    b.HasOne("AgendaClientes.Domain.Entidades.Cliente", "Cliente")
-                        .WithMany()
-                        .HasForeignKey("ClienteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Cliente");
-                });
-
             modelBuilder.Entity("AgendaClientes.Domain.Entidades.Endereco", b =>
                 {
                     b.HasOne("AgendaClientes.Domain.Entidades.Cliente", "Cliente")
@@ -537,6 +556,17 @@ namespace AgendaClientes.Data.Migrations
                         .WithMany("ListaTel")
                         .HasForeignKey("ClienteId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cliente");
+                });
+
+            modelBuilder.Entity("AgendaClientes.Domain.Entities.Agendamento", b =>
+                {
+                    b.HasOne("AgendaClientes.Domain.Entidades.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Cliente");

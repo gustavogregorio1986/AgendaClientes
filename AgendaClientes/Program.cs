@@ -8,9 +8,12 @@ using AgendaClientes.Domain.Services.Interfaces;
 using AgendaClientes.Infrastructure.Data;
 using AgendaClientes.Infrastructure.Repositories;
 using AgendaClientes.Repository;
+using AgendaClientes.Repository.Interfaces;
 using AgendaClientes.Repository.Repositories;
 using AgendaClientes.Service;
 using AgendaClientes.Service.Gemini;
+using AgendaClientes.Services;
+using AgendaClientes.Services.Interfaces;
 using AgendaClientes.Services.Service;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -62,6 +65,7 @@ builder.Services.AddScoped<IEnderecoRepository, EnderecoRepository>();
 builder.Services.AddScoped<ITelefoneRepository, TelefoneRepository>();
 builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 builder.Services.AddScoped<IAgendamentoRepository, AgendamentoRepository>();
+builder.Services.AddScoped<IEventoAgendaProcessadoRepository, EventoAgendaProcessadoRepository>();
 //Service 
 builder.Services.AddScoped<IClienteService, ClienteService>();
 builder.Services.AddScoped<IEnderecoService, EnderecoService>();
@@ -71,6 +75,7 @@ builder.Services.AddScoped<ViaCepService, ViaCepService>();
 builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IAgendamentoService, AgendamentoService>();
 builder.Services.AddScoped<IGeminiService, GeminiService>();
+builder.Services.AddScoped<IEventoAgendaIdempotenciaService, EventoAgendaIdempotenciaService>();
 
 builder.Services.Configure<GeminiOptions>(
     builder.Configuration.GetSection("Gemini"));
